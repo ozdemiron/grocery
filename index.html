@@ -51,7 +51,7 @@ button{font:inherit;cursor:pointer}
   width:20px;height:20px;font-size:12px;margin-right:6px;vertical-align:-4px}
 
 /* mode buttons */
-.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 6px}
+.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0 6px;max-width:680px}
 .mode{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 10px 14px;
   text-align:center;color:var(--ink);box-shadow:var(--shadow);min-height:118px;position:relative}
 .mode svg{width:38px;height:38px;stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -85,8 +85,6 @@ audio{width:100%;margin:12px 0}
 textarea{width:100%;min-height:140px;border:2px solid var(--line);border-radius:14px;padding:14px;
   font:inherit;font-size:18px;line-height:1.5;background:var(--bg);color:var(--ink);resize:vertical}
 textarea:focus,input:focus{outline:3px solid var(--green-soft);border-color:var(--green)}
-#photoPrev{max-width:100%;max-height:420px;border-radius:14px;display:none;margin-top:14px;border:1px solid var(--line)}
-input[type=file]{display:none}
 
 /* catalogue */
 .cathead{margin:30px 0 4px}
@@ -123,11 +121,21 @@ input[type=file]{display:none}
 .needbtn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .noresult{text-align:center;color:var(--muted);font-size:16px;padding:36px 10px;line-height:1.5}
 
-/* name + note */
-.namebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:22px 0;box-shadow:var(--shadow)}
-.namebox label{font-weight:800;font-size:16px;display:block;margin-bottom:8px}
-.namebox input{width:100%;border:2px solid var(--line);border-radius:12px;padding:13px 15px;
-  font:inherit;font-size:17px;background:var(--bg);color:var(--ink);min-height:52px}
+/* name — at the top of the page, inside the hero */
+.namebox{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
+  border-radius:18px;padding:16px;margin:0 0 20px;max-width:620px}
+.namebox label{font-weight:800;font-size:16px;display:block;margin-bottom:10px;color:#fff}
+.namechips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.namechips:empty{display:none}
+.namechip{min-height:46px;padding:10px 18px;border-radius:999px;border:2px solid rgba(255,255,255,.65);
+  background:transparent;color:#fff;font-size:16px;font-weight:800}
+.namechip.on{background:#fff;color:var(--green-d);border-color:#fff}
+.namechip.new{border-style:dashed;font-weight:700}
+.namechip:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.namebox input{width:100%;border:2px solid transparent;border-radius:12px;padding:13px 15px;
+  font:inherit;font-size:17px;background:#fff;color:#17251b;min-height:52px}
+.namehint{display:none;margin:10px 0 0;font-size:14.5px;line-height:1.4;color:#fff;opacity:.95}
+.namehint.show{display:block}
 .foot{color:var(--muted);font-size:13.5px;line-height:1.55;margin:18px 0 8px}
 
 /* sticky tray */
@@ -174,8 +182,14 @@ body.sending main,body.sending .hero{pointer-events:none}
       <button class="langbtn" type="button" data-lang="ru" aria-pressed="false" aria-label="Русский" title="Русский"><svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="60" height="13.34" fill="#fff"/><rect y="13.33" width="60" height="13.34" fill="#0039A6"/><rect y="26.66" width="60" height="13.34" fill="#D52B1E"/></svg></button>
       <button class="langbtn" type="button" data-lang="tr" aria-pressed="false" aria-label="Türkçe" title="Türkçe"><svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#E30A17"/><circle cx="21" cy="20" r="10" fill="#fff"/><circle cx="23.8" cy="20" r="8" fill="#E30A17"/><polygon points="38,14 39.8,18.2 44.3,18.4 40.8,21.2 42,25.6 38,23 34,25.6 35.2,21.2 31.7,18.4 36.2,18.2" fill="#fff" transform="rotate(-90 38 20)"/></svg></button>
     </div>
+    <div class="namebox">
+      <label for="helperName" data-i18n="nameLabel">Your name</label>
+      <div class="namechips" id="nameChips" role="group" data-i18n-aria="nameLabel" aria-label="Your name"></div>
+      <input id="helperName" type="text" autocomplete="name" autocapitalize="words" data-i18n-ph="namePh" placeholder="Type your name">
+      <p class="namehint" id="nameHint"></p>
+    </div>
     <h1 data-i18n="h1">What do you need?</h1>
-    <p data-i18n="heroP">Talk, write in your own language, take a photo of your paper list, or tick the items below. Just say what you need — no quantities. Then press Submit once — your list goes straight to Onur for approval, and nothing is ordered until he approves.</p>
+    <p data-i18n="heroP">Talk, write in your own language, or tick the items below. Just say what you need — no quantities. Then press Submit once — your list goes straight to Onur for approval, and nothing is ordered until he approves.</p>
     <div class="steps">
       <span class="step"><b>1</b><span data-i18n="step1">You submit</span></span>
       <span class="step"><b>2</b><span data-i18n="step2">Onur approves</span></span>
@@ -196,11 +210,6 @@ body.sending main,body.sending .hero{pointer-events:none}
       <span class="dot"></span>
       <svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg>
       <span class="t" data-i18n="modeWrite">Write</span><span class="s" data-i18n="modeWriteSub">Any language is OK</span>
-    </button>
-    <button class="mode" id="modePhoto" type="button">
-      <span class="dot"></span>
-      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-      <span class="t" data-i18n="modePhoto">Photo</span><span class="s" data-i18n="modePhotoSub">Photo of paper list</span>
     </button>
   </div>
 
@@ -231,24 +240,9 @@ body.sending main,body.sending .hero{pointer-events:none}
     <textarea id="writeText" data-i18n-ph="writePh" placeholder="Example: milk, eggs, chicken, rice, soap for washing dishes…"></textarea>
   </section>
 
-  <section class="panel" id="panelPhoto">
-    <h2 data-i18n="photoH">Photo — of your paper list</h2>
-    <p class="hint" data-i18n="photoHint">Write your list on paper, then take a clear photo. Muse will read it.</p>
-    <input type="file" id="photoCam" accept="image/*" capture="environment">
-    <input type="file" id="photoGal" accept="image/*">
-    <div class="rowbtns" style="margin-top:0">
-      <button class="bigbtn primary" id="photoTake" type="button" data-i18n="photoTake">Take photo</button>
-      <button class="bigbtn ghost" id="photoPick" type="button" data-i18n="photoPick">Choose photo</button>
-    </div>
-    <img id="photoPrev" alt="Your paper list photo" data-i18n-alt="photoAlt">
-    <div class="rowbtns" id="photoBtns" style="display:none">
-      <button class="bigbtn ghost" id="photoRemove" type="button" data-i18n="photoRemove">Remove photo</button>
-    </div>
-  </section>
-
   <div class="cathead">
     <h2 data-i18n="catH">Or tap the items</h2>
-    <p data-i18n-html="catP">The 100 things this house orders most from Carrefour, with the usual brand. Tick <strong>“I need this”</strong> for anything you need — don't choose quantities. Muse will suggest quantities from the usual orders and Onur will approve or change them. You can also talk, write, or send a photo above — use one way, or mix them.</p>
+    <p data-i18n-html="catP">The 100 things this house orders most from Carrefour, with the usual brand. Tick <strong>“I need this”</strong> for anything you need — don't choose quantities. Muse will suggest quantities from the usual orders and Onur will approve or change them. You can also talk or write above — use one way, or mix them, then press Submit.</p>
   </div>
 
   <div class="searchbar">
@@ -257,12 +251,7 @@ body.sending main,body.sending .hero{pointer-events:none}
   </div>
 
   <div class="grid" id="grid"></div>
-  <p class="noresult" id="noResult" style="display:none" data-i18n-html="noResult">No item found.<br>That is OK — talk, write, or send a photo above, and Muse will find it for Onur to check.</p>
-
-  <div class="namebox">
-    <label for="helperName" data-i18n="nameLabel">Your name</label>
-    <input id="helperName" type="text" autocomplete="name" data-i18n-ph="namePh" placeholder="Optional">
-  </div>
+  <p class="noresult" id="noResult" style="display:none" data-i18n-html="noResult">No item found.<br>That is OK — talk or write above, and Muse will find it for Onur to check.</p>
 
   <p class="foot" data-i18n="foot">You don't choose quantities. When you press Submit, Muse sends your list to Onur for approval and suggests quantities from the usual orders; Onur can approve or change them. Anything not on this list goes to Onur with the best Carrefour match. Only after Onur approves is the order placed and followed through delivery.</p>
 
@@ -270,7 +259,7 @@ body.sending main,body.sending .hero{pointer-events:none}
 
 <div class="tray">
   <div class="trayin">
-    <div class="info"><b id="trayTitle">Nothing yet</b><span id="traySub">Talk, write, photo, or tap items</span></div>
+    <div class="info"><b id="trayTitle">Nothing yet</b><span id="traySub">Talk, write, or tap items</span></div>
     <button id="submitBtn" type="button" disabled>Submit</button>
   </div>
 </div>
@@ -299,7 +288,6 @@ var SUBMIT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfoS240YaUxgmS_g1Lw8b
 var sending = false;
 var picked = {};        // n -> true when ticked (helper chooses no quantities)
 var voiceFile = null;   // File
-var photoFile = null;   // File
 var activeCat = "All";
 var searchQ = "";
 
@@ -308,7 +296,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&am
 
 
 /* ---------- language ---------- */
-var I18N = {"en": {"h1": "What do you need?", "heroP": "Talk, write in your own language, take a photo of your paper list, or tick the items below. Just say what you need — no quantities. Then press Submit once — your list goes straight to Onur for approval, and nothing is ordered until he approves.", "step1": "You submit", "step2": "Onur approves", "step3": "Order & delivery", "modesAria": "Ways to add to your list", "modeTalk": "Talk", "modeTalkSub": "Record your voice", "modeWrite": "Write", "modeWriteSub": "Any language is OK", "modePhoto": "Photo", "modePhotoSub": "Photo of paper list", "voiceH": "Talk — say what you need", "voiceHint": "Speak in any language. Just say what you need — no quantities. Example: “Milk, eggs and bananas please.” Muse will suggest quantities for Onur to approve.", "recStart": "● Start recording", "recStop": "Stop", "recGood": "Good — listen to check:", "recAgain": "Record again", "recDelete": "Delete", "errNoRec": "Recording is not available in this browser. Please write your list, or take a photo instead.", "errMic": "Microphone is blocked. Please allow the microphone in your browser settings — or write your list / take a photo instead.", "writeH": "Write — in your own language", "writeHint": "Write what you need — no quantities. Any language is OK — Muse will read and translate it, then suggest quantities for Onur to approve.", "writePh": "Example: milk, eggs, chicken, rice, soap for washing dishes…", "photoH": "Photo — of your paper list", "photoHint": "Write your list on paper, then take a clear photo. Muse will read it.", "photoTake": "Take photo", "photoPick": "Choose photo", "photoRemove": "Remove photo", "photoAlt": "Your paper list photo", "catH": "Or tap the items", "catP": "The 100 things this house orders most from Carrefour, with the usual brand. Tick <strong>“I need this”</strong> for anything you need — don't choose quantities. Muse will suggest quantities from the usual orders and Onur will approve or change them. You can also talk, write, or take a photo above — use one way, or mix them, then press Submit.", "searchPh": "Search — milk, eggs, chicken…", "searchAria": "Search items", "noResult": "No item found.<br>That is OK — talk, write, or send a photo above, and Muse will find it for Onur to check.", "nameLabel": "Your name", "namePh": "Optional", "foot": "You don't choose quantities. When you press Submit, Muse sends your list to Onur for approval and suggests quantities from the usual orders; Onur can approve or change them. Anything not on this list goes to Onur with the best Carrefour match. Only after Onur approves is the order placed and followed through delivery.", "trayNothing": "Nothing yet", "traySub": "Talk, write, photo, or tap items", "closeBtn": "Close", "orLabel": "Or:", "voicePart": "voice", "writtenPart": "written list", "photoPart": "photo", "needThis": "I need this", "trayQtyNote": "Muse will suggest quantities · Onur approves", "submitBtn": "Submit", "sending": "Sending…", "sentTitle": "Sent ✓", "sentText": "Thank you! Your list has gone to Onur for approval. You don't need to do anything else.", "retryTitle": "Could not send", "retryText": "Please check your internet connection, then try again.", "tryAgain": "Try again"}, "ru": {"h1": "Что вам нужно?", "heroP": "Говорите, пишите на своём языке, сфотографируйте список на бумаге или отметьте товары ниже. Просто скажите, что нужно, — без количества. Затем один раз нажмите «Отправить» — ваш список сразу уйдёт Onur на одобрение, и ничего не будет заказано без его одобрения.", "step1": "Вы отправляете", "step2": "Onur одобряет", "step3": "Заказ и доставка", "modesAria": "Способы добавить в список", "modeTalk": "Говорить", "modeTalkSub": "Запишите голос", "modeWrite": "Писать", "modeWriteSub": "Можно на любом языке", "modePhoto": "Фото", "modePhotoSub": "Фото списка на бумаге", "voiceH": "Говорить — скажите, что нужно", "voiceHint": "Говорите на любом языке. Просто скажите, что нужно, — без количества. Например: «Молоко, яйца и бананы, пожалуйста». Muse предложит количество для одобрения Onur.", "recStart": "● Начать запись", "recStop": "Стоп", "recGood": "Хорошо — послушайте, чтобы проверить:", "recAgain": "Записать ещё раз", "recDelete": "Удалить", "errNoRec": "Запись недоступна в этом браузере. Пожалуйста, напишите список или сделайте фото.", "errMic": "Микрофон заблокирован. Разрешите микрофон в настройках браузера — или напишите список / сделайте фото.", "writeH": "Писать — на вашем языке", "writeHint": "Напишите, что нужно, — без количества. Можно на любом языке — Muse прочитает и переведёт, а затем предложит количество для одобрения Onur.", "writePh": "Пример: молоко, яйца, курица, рис, средство для мытья посуды…", "photoH": "Фото — вашего списка на бумаге", "photoHint": "Напишите список на бумаге и сделайте чёткое фото. Muse прочитает его.", "photoTake": "Сделать фото", "photoPick": "Выбрать фото", "photoRemove": "Убрать фото", "photoAlt": "Фото вашего списка на бумаге", "catH": "Или нажмите товары", "catP": "100 товаров, которые этот дом заказывает в Carrefour чаще всего, с обычной маркой. Отметьте <strong>«Мне это нужно»</strong> для всего необходимого — количество выбирать не нужно. Muse предложит количество на основе обычных заказов, а Onur одобрит или изменит его. Можно также говорить, писать или сделать фото выше — одним способом или несколькими, затем нажмите «Отправить».", "searchPh": "Поиск — молоко, яйца, курица…", "searchAria": "Поиск товаров", "noResult": "Товар не найден.<br>Ничего страшного — скажите, напишите или отправьте фото выше, и Muse найдёт его для проверки Onur.", "nameLabel": "Ваше имя", "namePh": "Необязательно", "foot": "Количество вы не выбираете. Когда вы нажимаете «Отправить», Muse отправляет ваш список Onur на одобрение и предлагает количество на основе обычных заказов; Onur может одобрить или изменить его. Всё, чего нет в этом списке, отправится Onur с лучшим вариантом из Carrefour. Только после одобрения Onur заказ будет сделан и отслежен до доставки.", "trayNothing": "Пока ничего", "traySub": "Говорите, пишите, отправьте фото или нажмите товары", "closeBtn": "Закрыть", "orLabel": "Или:", "voicePart": "голос", "writtenPart": "письменный список", "photoPart": "фото", "needThis": "Мне это нужно", "trayQtyNote": "Muse предложит количество · Onur одобрит", "submitBtn": "Отправить", "sending": "Отправляется…", "sentTitle": "Отправлено ✓", "sentText": "Спасибо! Ваш список отправлен Onur на одобрение. Больше ничего делать не нужно.", "retryTitle": "Не удалось отправить", "retryText": "Проверьте подключение к интернету и попробуйте ещё раз.", "tryAgain": "Попробовать ещё раз"}, "tr": {"h1": "Neye ihtiyacınız var?", "heroP": "Konuşun, kendi dilinizde yazın, kâğıttaki listenizin fotoğrafını çekin veya aşağıdaki ürünleri işaretleyin. Sadece neye ihtiyacınız olduğunu söyleyin — miktar belirtmeyin. Sonra bir kez Gönder'e basın — listeniz onay için doğrudan Onur'a gider ve o onaylamadan hiçbir şey sipariş edilmez.", "step1": "Siz gönderin", "step2": "Onur onaylar", "step3": "Sipariş ve teslimat", "modesAria": "Listenize ekleme yolları", "modeTalk": "Konuş", "modeTalkSub": "Sesinizi kaydedin", "modeWrite": "Yaz", "modeWriteSub": "Her dil olabilir", "modePhoto": "Fotoğraf", "modePhotoSub": "Kâğıt listenin fotoğrafı", "voiceH": "Konuş — neye ihtiyacınız olduğunu söyleyin", "voiceHint": "Herhangi bir dilde konuşun. Sadece neye ihtiyacınız olduğunu söyleyin — miktar belirtmeyin. Örneğin: “Süt, yumurta ve muz lütfen.” Muse, Onur'un onaylaması için miktarları önerecek.", "recStart": "● Kayda başla", "recStop": "Durdur", "recGood": "Güzel — kontrol etmek için dinleyin:", "recAgain": "Tekrar kaydet", "recDelete": "Sil", "errNoRec": "Bu tarayıcıda kayıt kullanılamıyor. Lütfen listenizi yazın veya fotoğraf çekin.", "errMic": "Mikrofon engellendi. Lütfen tarayıcı ayarlarından mikrofona izin verin — ya da listenizi yazın / fotoğraf çekin.", "writeH": "Yaz — kendi dilinizde", "writeHint": "Neye ihtiyacınız olduğunu yazın — miktar belirtmeyin. Her dil olabilir — Muse okuyup çevirecek, sonra Onur'un onaylaması için miktarları önerecek.", "writePh": "Örnek: süt, yumurta, tavuk, pirinç, bulaşık deterjanı…", "photoH": "Fotoğraf — kâğıttaki listeniz", "photoHint": "Listenizi kâğıda yazın, sonra net bir fotoğraf çekin. Muse okuyacak.", "photoTake": "Fotoğraf çek", "photoPick": "Fotoğraf seç", "photoRemove": "Fotoğrafı kaldır", "photoAlt": "Kâğıt listenizin fotoğrafı", "catH": "Veya ürünlere dokunun", "catP": "Bu evin Carrefour'dan en çok sipariş ettiği 100 ürün, alışılmış markasıyla birlikte. İhtiyacınız olan her şey için <strong>“Buna ihtiyacım var”</strong> kutusunu işaretleyin — miktar seçmeyin. Muse, alışılmış siparişlere göre miktarları önerecek; Onur da bunları onaylayacak veya değiştirecek. Yukarıdan konuşabilir, yazabilir veya fotoğraf da çekebilirsiniz — tek bir yol kullanın ya da karıştırın, sonra Gönder'e basın.", "searchPh": "Ara — süt, yumurta, tavuk…", "searchAria": "Ürün ara", "noResult": "Ürün bulunamadı.<br>Sorun değil — yukarıdan konuşun, yazın veya fotoğraf gönderin; Muse, Onur'un kontrol etmesi için onu bulacak.", "nameLabel": "Adınız", "namePh": "İsteğe bağlı", "foot": "Miktarı siz seçmezsiniz. Gönder'e bastığınızda Muse listenizi onay için Onur'a gönderir ve alışılmış siparişlere göre miktarları önerir; Onur bunları onaylayabilir veya değiştirebilir. Bu listede olmayan her şey, en iyi Carrefour eşleşmesiyle Onur'a gider. Sipariş yalnızca Onur onayladıktan sonra verilir ve teslimata kadar takip edilir.", "trayNothing": "Henüz bir şey yok", "traySub": "Konuşun, yazın, fotoğraf gönderin veya ürünlere dokunun", "closeBtn": "Kapat", "orLabel": "Veya:", "voicePart": "ses kaydı", "writtenPart": "yazılı liste", "photoPart": "fotoğraf", "needThis": "Buna ihtiyacım var", "trayQtyNote": "Miktarları Muse önerecek · Onur onaylayacak", "submitBtn": "Gönder", "sending": "Gönderiliyor…", "sentTitle": "Gönderildi ✓", "sentText": "Teşekkürler! Listeniz onay için Onur'a gönderildi. Başka bir şey yapmanıza gerek yok.", "retryTitle": "Gönderilemedi", "retryText": "Lütfen internet bağlantınızı kontrol edip tekrar deneyin.", "tryAgain": "Tekrar dene"}};
+var I18N = {"en": {"h1": "What do you need?", "heroP": "Talk, write in your own language, or tick the items below. Just say what you need — no quantities. Then press Submit once — your list goes straight to Onur for approval, and nothing is ordered until he approves.", "step1": "You submit", "step2": "Onur approves", "step3": "Order & delivery", "modesAria": "Ways to add to your list", "modeTalk": "Talk", "modeTalkSub": "Record your voice", "modeWrite": "Write", "modeWriteSub": "Any language is OK", "voiceH": "Talk — say what you need", "voiceHint": "Speak in any language. Just say what you need — no quantities. Example: “Milk, eggs and bananas please.” Muse will suggest quantities for Onur to approve.", "recStart": "● Start recording", "recStop": "Stop", "recGood": "Good — listen to check:", "recAgain": "Record again", "recDelete": "Delete", "errNoRec": "Recording is not available in this browser. Please write your list instead.", "errMic": "Microphone is blocked. Please allow the microphone in your browser settings — or write your list instead.", "writeH": "Write — in your own language", "writeHint": "Write what you need — no quantities. Any language is OK — Muse will read and translate it, then suggest quantities for Onur to approve.", "writePh": "Example: milk, eggs, chicken, rice, soap for washing dishes…", "catH": "Or tap the items", "catP": "The 100 things this house orders most from Carrefour, with the usual brand. Tick <strong>“I need this”</strong> for anything you need — don't choose quantities. Muse will suggest quantities from the usual orders and Onur will approve or change them. You can also talk or write above — use one way, or mix them, then press Submit.", "searchPh": "Search — milk, eggs, chicken…", "searchAria": "Search items", "noResult": "No item found.<br>That is OK — talk or write above, and Muse will find it for Onur to check.", "nameLabel": "Your name", "namePh": "Type your name", "nameNew": "+ New name", "nameAs": "Using saved name: {name}", "foot": "You don't choose quantities. When you press Submit, Muse sends your list to Onur for approval and suggests quantities from the usual orders; Onur can approve or change them. Anything not on this list goes to Onur with the best Carrefour match. Only after Onur approves is the order placed and followed through delivery.", "trayNothing": "Nothing yet", "traySub": "Talk, write, or tap items", "closeBtn": "Close", "orLabel": "Or:", "voicePart": "voice", "writtenPart": "written list", "needThis": "I need this", "trayQtyNote": "Muse will suggest quantities · Onur approves", "submitBtn": "Submit", "sending": "Sending…", "sentTitle": "Sent ✓", "sentText": "Thank you! Your list has gone to Onur for approval. You don't need to do anything else.", "retryTitle": "Could not send", "retryText": "Please check your internet connection, then try again.", "tryAgain": "Try again"}, "ru": {"h1": "Что вам нужно?", "heroP": "Говорите, пишите на своём языке или отметьте товары ниже. Просто скажите, что нужно, — без количества. Затем один раз нажмите «Отправить» — ваш список сразу уйдёт Onur на одобрение, и ничего не будет заказано без его одобрения.", "step1": "Вы отправляете", "step2": "Onur одобряет", "step3": "Заказ и доставка", "modesAria": "Способы добавить в список", "modeTalk": "Говорить", "modeTalkSub": "Запишите голос", "modeWrite": "Писать", "modeWriteSub": "Можно на любом языке", "voiceH": "Говорить — скажите, что нужно", "voiceHint": "Говорите на любом языке. Просто скажите, что нужно, — без количества. Например: «Молоко, яйца и бананы, пожалуйста». Muse предложит количество для одобрения Onur.", "recStart": "● Начать запись", "recStop": "Стоп", "recGood": "Хорошо — послушайте, чтобы проверить:", "recAgain": "Записать ещё раз", "recDelete": "Удалить", "errNoRec": "Запись недоступна в этом браузере. Пожалуйста, напишите список.", "errMic": "Микрофон заблокирован. Разрешите микрофон в настройках браузера — или напишите список.", "writeH": "Писать — на вашем языке", "writeHint": "Напишите, что нужно, — без количества. Можно на любом языке — Muse прочитает и переведёт, а затем предложит количество для одобрения Onur.", "writePh": "Пример: молоко, яйца, курица, рис, средство для мытья посуды…", "catH": "Или нажмите товары", "catP": "100 товаров, которые этот дом заказывает в Carrefour чаще всего, с обычной маркой. Отметьте <strong>«Мне это нужно»</strong> для всего необходимого — количество выбирать не нужно. Muse предложит количество на основе обычных заказов, а Onur одобрит или изменит его. Можно также говорить или писать выше — одним способом или несколькими, затем нажмите «Отправить».", "searchPh": "Поиск — молоко, яйца, курица…", "searchAria": "Поиск товаров", "noResult": "Товар не найден.<br>Ничего страшного — скажите или напишите выше, и Muse найдёт его для проверки Onur.", "nameLabel": "Ваше имя", "namePh": "Введите ваше имя", "nameNew": "+ Новое имя", "nameAs": "Используется сохранённое имя: {name}", "foot": "Количество вы не выбираете. Когда вы нажимаете «Отправить», Muse отправляет ваш список Onur на одобрение и предлагает количество на основе обычных заказов; Onur может одобрить или изменить его. Всё, чего нет в этом списке, отправится Onur с лучшим вариантом из Carrefour. Только после одобрения Onur заказ будет сделан и отслежен до доставки.", "trayNothing": "Пока ничего", "traySub": "Говорите, пишите или нажмите товары", "closeBtn": "Закрыть", "orLabel": "Или:", "voicePart": "голос", "writtenPart": "письменный список", "needThis": "Мне это нужно", "trayQtyNote": "Muse предложит количество · Onur одобрит", "submitBtn": "Отправить", "sending": "Отправляется…", "sentTitle": "Отправлено ✓", "sentText": "Спасибо! Ваш список отправлен Onur на одобрение. Больше ничего делать не нужно.", "retryTitle": "Не удалось отправить", "retryText": "Проверьте подключение к интернету и попробуйте ещё раз.", "tryAgain": "Попробовать ещё раз"}, "tr": {"h1": "Neye ihtiyacınız var?", "heroP": "Konuşun, kendi dilinizde yazın veya aşağıdaki ürünleri işaretleyin. Sadece neye ihtiyacınız olduğunu söyleyin — miktar belirtmeyin. Sonra bir kez Gönder'e basın — listeniz onay için doğrudan Onur'a gider ve o onaylamadan hiçbir şey sipariş edilmez.", "step1": "Siz gönderin", "step2": "Onur onaylar", "step3": "Sipariş ve teslimat", "modesAria": "Listenize ekleme yolları", "modeTalk": "Konuş", "modeTalkSub": "Sesinizi kaydedin", "modeWrite": "Yaz", "modeWriteSub": "Her dil olabilir", "voiceH": "Konuş — neye ihtiyacınız olduğunu söyleyin", "voiceHint": "Herhangi bir dilde konuşun. Sadece neye ihtiyacınız olduğunu söyleyin — miktar belirtmeyin. Örneğin: “Süt, yumurta ve muz lütfen.” Muse, Onur'un onaylaması için miktarları önerecek.", "recStart": "● Kayda başla", "recStop": "Durdur", "recGood": "Güzel — kontrol etmek için dinleyin:", "recAgain": "Tekrar kaydet", "recDelete": "Sil", "errNoRec": "Bu tarayıcıda kayıt kullanılamıyor. Lütfen listenizi yazın.", "errMic": "Mikrofon engellendi. Lütfen tarayıcı ayarlarından mikrofona izin verin — ya da listenizi yazın.", "writeH": "Yaz — kendi dilinizde", "writeHint": "Neye ihtiyacınız olduğunu yazın — miktar belirtmeyin. Her dil olabilir — Muse okuyup çevirecek, sonra Onur'un onaylaması için miktarları önerecek.", "writePh": "Örnek: süt, yumurta, tavuk, pirinç, bulaşık deterjanı…", "catH": "Veya ürünlere dokunun", "catP": "Bu evin Carrefour'dan en çok sipariş ettiği 100 ürün, alışılmış markasıyla birlikte. İhtiyacınız olan her şey için <strong>“Buna ihtiyacım var”</strong> kutusunu işaretleyin — miktar seçmeyin. Muse, alışılmış siparişlere göre miktarları önerecek; Onur da bunları onaylayacak veya değiştirecek. Yukarıdan konuşabilir veya yazabilirsiniz — tek bir yol kullanın ya da karıştırın, sonra Gönder'e basın.", "searchPh": "Ara — süt, yumurta, tavuk…", "searchAria": "Ürün ara", "noResult": "Ürün bulunamadı.<br>Sorun değil — yukarıdan konuşun veya yazın; Muse, Onur'un kontrol etmesi için onu bulacak.", "nameLabel": "Adınız", "namePh": "Adınızı yazın", "nameNew": "+ Yeni ad", "nameAs": "Kayıtlı ad kullanılıyor: {name}", "foot": "Miktarı siz seçmezsiniz. Gönder'e bastığınızda Muse listenizi onay için Onur'a gönderir ve alışılmış siparişlere göre miktarları önerir; Onur bunları onaylayabilir veya değiştirebilir. Bu listede olmayan her şey, en iyi Carrefour eşleşmesiyle Onur'a gider. Sipariş yalnızca Onur onayladıktan sonra verilir ve teslimata kadar takip edilir.", "trayNothing": "Henüz bir şey yok", "traySub": "Konuşun, yazın veya ürünlere dokunun", "closeBtn": "Kapat", "orLabel": "Veya:", "voicePart": "ses kaydı", "writtenPart": "yazılı liste", "needThis": "Buna ihtiyacım var", "trayQtyNote": "Miktarları Muse önerecek · Onur onaylayacak", "submitBtn": "Gönder", "sending": "Gönderiliyor…", "sentTitle": "Gönderildi ✓", "sentText": "Teşekkürler! Listeniz onay için Onur'a gönderildi. Başka bir şey yapmanıza gerek yok.", "retryTitle": "Gönderilemedi", "retryText": "Lütfen internet bağlantınızı kontrol edip tekrar deneyin.", "tryAgain": "Tekrar dene"}};
 var CAT_I18N = {"All": ["Все", "Tümü"], "Most ordered": ["Чаще всего заказывают", "En çok sipariş edilenler"], "Fresh": ["Свежие продукты", "Taze ürünler"], "Meat & Fish": ["Мясо и рыба", "Et ve balık"], "Dairy & Eggs": ["Молочные продукты и яйца", "Süt ürünleri ve yumurta"], "Bakery": ["Хлеб и выпечка", "Fırın ürünleri"], "Drinks": ["Напитки", "İçecekler"], "Pantry": ["Бакалея", "Kiler"], "Snacks & Sweets": ["Снеки и сладости", "Atıştırmalık ve tatlılar"], "Frozen": ["Замороженные продукты", "Dondurulmuş ürünler"], "Home": ["Дом и уборка", "Ev ve temizlik"]};
 var UNIT_I18N = {"bottle": ["бутылка", "şişe"], "bag": ["пакет", "paket"], "loaf": ["буханка", "somun"], "pack": ["упаковка", "paket"], "jar": ["банка", "kavanoz"], "tub": ["контейнер", "kap"], "piece": ["штука", "adet"], "bunch": ["пучок", "demet"], "box": ["коробка", "kutu"], "bar": ["плитка", "tablet"], "carton": ["пакет", "kutu"], "punnet": ["лоток", "kap"], "can": ["банка", "kutu"]};
 var ITEM_I18N = [["Апельсиновый сок", "Portakal suyu"], ["Апельсины", "Portakallar"], ["Хлеб на закваске", "Ekşi mayalı ekmek"], ["Coca-Cola Zero", "Coca-Cola Zero"], ["Бананы", "Muzlar"], ["Газированная вода", "Gazlı su"], ["Холодный чай с персиком", "Şeftalili buzlu çay"], ["Nutella", "Nutella"], ["Йогурт", "Yoğurt"], ["Багет", "Baget ekmek"], ["Авокадо", "Avokado"], ["Питьевая вода", "İçme suyu"], ["Яйца", "Yumurta"], ["Сливочное масло", "Tereyağı"], ["Молоко", "Süt"], ["Куриная грудка", "Tavuk göğsü"], ["Целая курица", "Bütün tavuk"], ["Кубики буйволятины", "Manda eti küpleri"], ["Филе лосося", "Somon fileto"], ["Мороженое на палочке", "Çubuk dondurma"], ["Рис", "Pirinç"], ["Лимон", "Limon"], ["Лайм", "Misket limonu"], ["Помидор", "Domates"], ["Красный лук", "Kırmızı soğan"], ["Картофель", "Patates"], ["Салат-латук", "Marul"], ["Огурец", "Salatalık"], ["Кинза", "Kişniş"], ["Яблоки", "Elmalar"], ["Шоколад Oreo", "Oreo'lu çikolata"], ["Печенье Oreo", "Oreo bisküvi"], ["Тёртая моцарелла", "Rendelenmiş mozzarella"], ["Крекеры", "Krakerler"], ["Сливочный сыр", "Krem peynir"], ["Маринованные огурцы", "Salatalık turşusu"], ["Пищевая сода", "Karbonat"], ["Майонез", "Mayonez"], ["Томатная паста", "Domates salçası"], ["Грибы", "Mantarlar"], ["Говяжий рибай", "Dana antrikot"], ["Зелёный перец чили", "Yeşil acı biber"], ["Зелёный сладкий перец", "Yeşil dolmalık biber"], ["Капуста", "Lahana"], ["Кубики телятины", "Dana eti küpleri"], ["Свёкла", "Pancar"], ["Молочный шоколад", "Sütlü çikolata"], ["Макароны", "Makarna"], ["Печенье Nutella", "Nutella bisküvi"], ["Мороженое в рожке", "Külah dondurma"], ["Печенье Halley", "Halley bisküvi"], ["Шоколад с фундуком", "Fındıklı çikolata"], ["Халлуми", "Hellim peyniri"], ["Шоколад с фруктами и орехами", "Meyveli ve kuruyemişli çikolata"], ["Кости для бульона", "Çorbalık kemik"], ["Coca-Cola", "Coca-Cola"], ["Сливки для готовки", "Yemeklik krema"], ["Чёрный перец", "Karabiber"], ["Корица", "Tarçın"], ["Жёлтый лук", "Kuru soğan (sarı)"], ["Креветки", "Karidesler"], ["Морковь", "Havuçlar"], ["Хлеб самун", "Samoon ekmeği"], ["Листы для лазаньи", "Lazanya yaprakları"], ["Куриные наггетсы", "Tavuk nugget"], ["Индейка (грудка)", "Hindi göğsü"], ["Шоколад Flake", "Flake çikolata"], ["Ванильное мороженое", "Vanilyalı dondurma"], ["Вафли", "Gofretler"], ["Отбеливатель", "Çamaşır suyu"], ["Свежий тимьян", "Taze kekik"], ["Томатный соус", "Domates sosu"], ["Растворимый кофе", "Hazır kahve"], ["Средство для унитаза", "Tuvalet temizleyici"], ["Греческий йогурт", "Yunan yoğurdu"], ["Чеснок", "Sarımsak"], ["Кукурузное масло", "Mısır yağı"], ["Белый хлеб", "Beyaz ekmek"], ["Куриные ножки", "Tavuk but"], ["KitKat", "KitKat"], ["Рукола", "Roka"], ["Пармезан", "Parmesan"], ["Pepsi Zero", "Pepsi Zero"], ["Кофейные зёрна", "Kahve çekirdeği"], ["Шоколад Timeout", "Timeout çikolata"], ["Арахисовая паста", "Fıstık ezmesi"], ["Bounty", "Bounty"], ["Бараний фарш", "Kuzu kıyma"], ["Газированная вода с лаймом", "Misket limonlu gazlı su"], ["Куриные бёдра", "Tavuk kalça"], ["Кислый йогурт", "Ekşi yoğurt"], ["Свежее молоко", "Taze süt"], ["Салат баттерхед", "Yağlı marul"], ["Cornetto", "Cornetto"], ["Яйца, семейная упаковка", "Yumurta, aile paketi"], ["Мини Coca-Cola Zero", "Mini Coca-Cola Zero"], ["Моцарелла, большая упаковка", "Mozzarella, büyük paket"], ["Авокадо премиум", "Premium avokado"], ["Белый хлеб на закваске", "Beyaz ekşi mayalı ekmek"], ["Наггетсы темпура", "Tempura nugget"]];
@@ -372,6 +360,8 @@ function applyLang(lang){
   if(typeof recErrKey!=="undefined" && recErrKey) recErrorKey(recErrKey);
   if(typeof renderChips==="function" && typeof chipsEl!=="undefined" && chipsEl) renderChips();
   if(typeof renderGrid==="function") renderGrid();
+  if(typeof renderNameChips==="function") renderNameChips();
+  if(typeof updateNameHint==="function") updateNameHint();
   if(typeof refreshTray==="function") refreshTray();
   if(typeof refreshDots==="function") refreshDots();
 }
@@ -380,7 +370,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".langbtn"), function(b){
 });
 
 /* ---------- modes ---------- */
-var modes = [["modeVoice","panelVoice"],["modeWrite","panelWrite"],["modePhoto","panelPhoto"]];
+var modes = [["modeVoice","panelVoice"],["modeWrite","panelWrite"]];
 modes.forEach(function(pair){
   $(pair[0]).addEventListener("click",function(){
     var wasOpen = $(pair[1]).classList.contains("open");
@@ -392,7 +382,6 @@ modes.forEach(function(pair){
 function refreshDots(){
   $("modeVoice").classList.toggle("has", !!voiceFile);
   $("modeWrite").classList.toggle("has", $("writeText").value.trim().length>0);
-  $("modePhoto").classList.toggle("has", !!photoFile);
 }
 
 /* ---------- voice ---------- */
@@ -451,30 +440,128 @@ $("recDelete").addEventListener("click",resetVoice);
 
 /* ---------- write ---------- */
 $("writeText").addEventListener("input",function(){refreshDots();refreshTray();});
-$("helperName").addEventListener("input",refreshTray);
-
-/* ---------- photo ---------- */
-var photoURL=null;
-function setPhoto(file){
-  if(!file)return;
-  photoFile=file;
-  if(photoURL)URL.revokeObjectURL(photoURL);
-  photoURL=URL.createObjectURL(file);
-  var img=$("photoPrev");img.src=photoURL;img.style.display="block";
-  $("photoBtns").style.display="flex";
-  refreshDots();refreshTray();
+/* ---------- name: at the top, remembered on this phone ----------
+   A name entered once is saved (localStorage) and shown as a tappable
+   option on later visits. Re-entering it with a typo, different case or
+   accents maps back to the saved name instead of adding a duplicate. */
+var NAME_KEY="grocery-copilot-names";
+var savedNames=[];
+var hintName="";
+var suppressNameCommit=false;
+function cleanName(s){return String(s||"").replace(/\s+/g," ").trim().slice(0,60).trim();}
+function normName(s){
+  var x=cleanName(s).toLowerCase();
+  x=x.replace(/ı/g,"i").replace(/ß/g,"ss").replace(/æ/g,"ae").replace(/œ/g,"oe")
+     .replace(/ø/g,"o").replace(/đ/g,"d").replace(/ł/g,"l").replace(/þ/g,"th");
+  if(x.normalize){try{x=x.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}}
+  return x.replace(/[.'’`\-_,;:!?()"]/g," ").replace(/\s+/g," ").trim();
 }
-$("photoTake").addEventListener("click",function(){$("photoCam").click();});
-$("photoPick").addEventListener("click",function(){$("photoGal").click();});
-$("photoCam").addEventListener("change",function(){setPhoto(this.files[0]);this.value="";});
-$("photoGal").addEventListener("change",function(){setPhoto(this.files[0]);this.value="";});
-function resetPhoto(){
-  photoFile=null;
-  if(photoURL){URL.revokeObjectURL(photoURL);photoURL=null;}
-  $("photoPrev").style.display="none";$("photoPrev").removeAttribute("src");$("photoBtns").style.display="none";
-  refreshDots();refreshTray();
+function nameDistance(a,b){ /* edit distance, swapped letters count as one typo */
+  var m=a.length,n=b.length,i,j,d=[];
+  for(i=0;i<=m;i++){d.push([i]);for(j=1;j<=n;j++)d[i].push(i===0?j:0);}
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++){
+    var cost=a.charAt(i-1)===b.charAt(j-1)?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+cost);
+    if(i>1&&j>1&&a.charAt(i-1)===b.charAt(j-2)&&a.charAt(i-2)===b.charAt(j-1))
+      d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[m][n];
 }
-$("photoRemove").addEventListener("click",resetPhoto);
+function matchSavedName(entered){
+  var target=normName(entered);
+  if(!target)return null;
+  var best=null,bestDist=Infinity;
+  savedNames.forEach(function(name){
+    var cand=normName(name);
+    if(cand===target){best=name;bestDist=0;return;}
+    if(cand.charAt(0)!==target.charAt(0))return;
+    var shorter=Math.min(cand.length,target.length);
+    var limit=shorter<=3?0:(shorter<=6?1:2);
+    if(!limit)return;
+    var dist=nameDistance(cand,target);
+    if(dist<=limit&&dist<bestDist){best=name;bestDist=dist;}
+  });
+  return best;
+}
+function persistNames(){try{localStorage.setItem(NAME_KEY,JSON.stringify(savedNames));}catch(e){}}
+function loadNames(){
+  try{
+    var raw=JSON.parse(localStorage.getItem(NAME_KEY)||"[]");
+    if(Array.isArray(raw))raw.forEach(function(v){
+      var c=cleanName(v);
+      if(c&&!matchSavedName(c))savedNames.push(c);
+    });
+  }catch(e){}
+}
+function updateNameHint(){
+  var el=$("nameHint");
+  if(!el)return;
+  el.textContent=hintName?tf("nameAs",{name:hintName}):"";
+  el.classList.toggle("show",!!hintName);
+}
+function renderNameChips(){
+  var box=$("nameChips");
+  if(!box||!savedNames)return;
+  box.innerHTML="";
+  var current=cleanName($("helperName").value);
+  savedNames.forEach(function(name){
+    var b=document.createElement("button");
+    b.type="button";
+    b.className="namechip"+(name===current?" on":"");
+    b.textContent=name;
+    b.setAttribute("aria-pressed",name===current?"true":"false");
+    b.addEventListener("click",function(){
+      $("helperName").value=name;
+      hintName="";updateNameHint();renderNameChips();refreshTray();
+    });
+    box.appendChild(b);
+  });
+  if(savedNames.length){
+    var nb=document.createElement("button");
+    nb.type="button";
+    nb.className="namechip new";
+    nb.textContent=t("nameNew");
+    nb.addEventListener("click",function(){
+      $("helperName").value="";
+      hintName="";updateNameHint();renderNameChips();refreshTray();
+      $("helperName").focus();
+    });
+    box.appendChild(nb);
+  }
+}
+function commitName(entered){
+  var cleaned=cleanName(entered);
+  if(!cleaned){hintName="";updateNameHint();renderNameChips();return "";}
+  var existing=matchSavedName(cleaned);
+  var canonical=existing||cleaned;
+  if(!existing){savedNames.push(canonical);persistNames();}
+  hintName=(canonical!==cleaned)?canonical:"";
+  $("helperName").value=canonical;
+  updateNameHint();renderNameChips();
+  return canonical;
+}
+loadNames();
+renderNameChips();
+$("nameChips").addEventListener("pointerdown",function(){
+  /* tapping a saved name must not first save whatever is half-typed */
+  suppressNameCommit=true;
+  setTimeout(function(){suppressNameCommit=false;},400);
+});
+$("helperName").addEventListener("input",function(){
+  hintName="";updateNameHint();renderNameChips();refreshTray();
+});
+$("helperName").addEventListener("change",function(){
+  if(!suppressNameCommit)commitName(this.value);
+});
+$("helperName").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){
+    e.preventDefault();
+    suppressNameCommit=true;
+    commitName(this.value);
+    this.blur();
+    setTimeout(function(){suppressNameCommit=false;},400);
+  }
+});
 
 /* ---------- catalogue ---------- */
 var CATS=["All","Most ordered","Fresh","Meat & Fish","Dairy & Eggs","Bakery","Drinks","Pantry","Snacks & Sweets","Frozen","Home"];
@@ -543,14 +630,13 @@ function renderGrid(){
 /* ---------- tray / summary ---------- */
 function selected(){return ITEMS.filter(function(it){return !!picked[it.n];});}
 function hasAnything(){
-  return selected().length>0 || !!voiceFile || !!photoFile || $("writeText").value.trim().length>0;
+  return selected().length>0 || !!voiceFile || $("writeText").value.trim().length>0;
 }
 function refreshTray(){
   var sel=selected(), parts=[];
   if(sel.length)parts.push(itemsLabel(sel.length));
   if(voiceFile)parts.push(t("voicePart"));
   if($("writeText").value.trim())parts.push(t("writtenPart"));
-  if(photoFile)parts.push(t("photoPart"));
   $("trayTitle").textContent=parts.length?parts.join(" + "):t("trayNothing");
   $("traySub").textContent=sel.length?t("trayQtyNote"):t("traySub");
   var btn=$("submitBtn");
@@ -571,29 +657,6 @@ function blobToBase64(blob){
       bin+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+STEP,bytes.length)));
     }
     return btoa(bin);
-  });
-}
-function compressPhoto(file){
-  function fallback(){return Promise.resolve({type:"photo",blob:file,name:file.name||"grocery-photo.jpg",mime:file.type||"image/jpeg"});}
-  var url=URL.createObjectURL(file);
-  return new Promise(function(resolve){
-    var img=new Image();
-    img.onload=function(){
-      try{
-        var scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
-        var w=Math.max(1,Math.round(img.naturalWidth*scale));
-        var h=Math.max(1,Math.round(img.naturalHeight*scale));
-        var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
-        canvas.getContext("2d").drawImage(img,0,0,w,h);
-        canvas.toBlob(function(blob){
-          URL.revokeObjectURL(url);
-          if(blob)resolve({type:"photo",blob:blob,name:"grocery-photo.jpg",mime:"image/jpeg"});
-          else fallback().then(resolve);
-        },"image/jpeg",0.6);
-      }catch(e){URL.revokeObjectURL(url);fallback().then(resolve);}
-    };
-    img.onerror=function(){URL.revokeObjectURL(url);fallback().then(resolve);};
-    img.src=url;
   });
 }
 function postPart(fields){
@@ -650,7 +713,6 @@ function clearAfterSent(){
   picked={};
   $("writeText").value="";
   if(voiceFile)resetVoice();
-  if(photoFile)resetPhoto();
   renderGrid();refreshDots();refreshTray();
 }
 function submitList(){
@@ -659,27 +721,16 @@ function submitList(){
   document.body.classList.add("sending");
   $("overlay").classList.remove("open");
   refreshTray();
-  var name=$("helperName").value.trim();
+  var name=commitName($("helperName").value);
   var typed=$("writeText").value.trim();
-  var written=(name?"Helper name: "+name+(typed?"\n\n":""):"")+typed;
+  var written=(name?"Name: "+name+(typed?"\n\n":""):"")+typed;
   var meta={
     lang:LANG,
     selected:selected().map(function(it){return "- "+it.item+" — "+it.pref+" — "+it.url;}).join("\n"),
     written:written
   };
-  var mediaJobs=[];
-  if(voiceFile)mediaJobs.push(Promise.resolve({type:"voice",blob:voiceFile,name:voiceFile.name,mime:voiceFile.type||"audio/webm"}));
-  if(photoFile)mediaJobs.push(compressPhoto(photoFile));
-  Promise.all(mediaJobs).then(function(medias){
-    if(!medias.length)return sendSubmission(meta,null);
-    /* Voice + photo: first carries the full list; second is linked to it. */
-    return sendSubmission(meta,medias[0]).then(function(firstId){
-      if(medias.length<2)return null;
-      var extra={lang:LANG,selected:"",
-        written:"Additional "+medias[1].type+" for submission "+firstId+(name?"\nHelper name: "+name:"")};
-      return sendSubmission(extra,medias[1]);
-    });
-  }).then(function(){
+  var media=voiceFile?{type:"voice",blob:voiceFile,name:voiceFile.name,mime:voiceFile.type||"audio/webm"}:null;
+  sendSubmission(meta,media).then(function(){
     sending=false;
     document.body.classList.remove("sending");
     clearAfterSent();
