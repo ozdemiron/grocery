@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Grocery Copilot</title>
+<style>
+:root{
+  --bg:#f4f7f2; --card:#ffffff; --ink:#17251b; --muted:#5c6b5f; --line:#dde6da;
+  --green:#14663c; --green-d:#0d4a2b; --green-soft:#e3f0e4; --amber:#e8862a; --amber-soft:#fdf0e1;
+  --red:#c0392b; --shadow:0 2px 10px rgba(20,60,35,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#101711;--card:#1a231b;--ink:#eef4ee;--muted:#a7b8a9;--line:#2c3a2d;
+  --green:#2f9e5f;--green-d:#22784a;--green-soft:#1e3324;--amber:#f09a44;--amber-soft:#33261a;
+  --shadow:0 2px 10px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);color:var(--ink);padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+
+/* language switcher — flags only, drawn as inline SVG images so they
+   render identically everywhere (flag emoji show as "GB"/"RU"/"TR" text
+   on Windows) and work offline in the exported single file */
+.langbar{display:flex;gap:12px;margin-bottom:22px;align-items:center}
+.langbtn{flex:0 0 auto;width:72px;height:48px;padding:0;border:2px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.12);border-radius:14px;overflow:hidden;line-height:0;
+  opacity:.72;box-shadow:0 2px 8px rgba(0,0,0,.18);
+  transition:opacity .15s ease,transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.langbtn svg{display:block;width:100%;height:100%}
+.langbtn:hover{opacity:1}
+.langbtn.on{opacity:1;border-color:#fff;transform:scale(1.1);
+  box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 16px rgba(0,0,0,.28)}
+.langbtn:focus-visible{outline:3px solid #fff;outline-offset:3px;opacity:1}
+@media(min-width:640px){.langbar{justify-content:flex-end}.langbtn{width:81px;height:54px;border-radius:16px}}
+@media (prefers-reduced-motion:reduce){.langbtn{transition:none}}
+
+/* header */
+.hero{background:linear-gradient(150deg,var(--green-d),var(--green) 70%);color:#fff;padding:26px 0 22px}
+.hero h1{margin:0 0 6px;font-size:clamp(26px,6vw,38px);line-height:1.12;letter-spacing:-.02em}
+.hero p{margin:0;font-size:16px;line-height:1.45;opacity:.93;max-width:620px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.step{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;
+  padding:7px 13px;font-size:13.5px;font-weight:600}
+.step b{background:#fff;color:var(--green-d);border-radius:50%;display:inline-grid;place-items:center;
+  width:20px;height:20px;font-size:12px;margin-right:6px;vertical-align:-4px}
+
+/* mode buttons */
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 6px}
+.mode{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 10px 14px;
+  text-align:center;color:var(--ink);box-shadow:var(--shadow);min-height:118px;position:relative}
+.mode svg{width:38px;height:38px;stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mode .t{display:block;font-size:19px;font-weight:800;margin-top:8px}
+.mode .s{display:block;font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
+.mode.on{border-color:var(--green);background:var(--green-soft)}
+.mode .dot{position:absolute;top:10px;right:10px;width:14px;height:14px;border-radius:50%;
+  background:var(--amber);display:none;border:2px solid var(--card)}
+.mode.has .dot{display:block}
+
+/* panels */
+.panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:20px;margin:14px 0;box-shadow:var(--shadow)}
+.panel.open{display:block}
+.panel h2{margin:0 0 6px;font-size:21px}
+.panel .hint{margin:0 0 16px;color:var(--muted);font-size:15px;line-height:1.45}
+.bigbtn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;
+  padding:16px 28px;font-size:18px;font-weight:800;min-height:58px}
+.bigbtn.primary{background:var(--green);color:#fff}
+.bigbtn.rec{background:var(--red);color:#fff}
+.bigbtn.ghost{background:var(--green-soft);color:var(--green-d)}
+@media (prefers-color-scheme:dark){.bigbtn.ghost{color:#bfe6cc}}
+.pulse{width:14px;height:14px;border-radius:50%;background:#fff;animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}html{scroll-behavior:auto}}
+.timer{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:6px 0}
+audio{width:100%;margin:12px 0}
+.rowbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.msg{font-size:15px;line-height:1.5;margin-top:12px}
+.msg.err{color:var(--red);font-weight:600}
+textarea{width:100%;min-height:140px;border:2px solid var(--line);border-radius:14px;padding:14px;
+  font:inherit;font-size:18px;line-height:1.5;background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus,input:focus{outline:3px solid var(--green-soft);border-color:var(--green)}
+#photoPrev{max-width:100%;max-height:420px;border-radius:14px;display:none;margin-top:14px;border:1px solid var(--line)}
+input[type=file]{display:none}
+
+/* catalogue */
+.cathead{margin:30px 0 4px}
+.cathead h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.cathead p{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.45}
+.searchbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px}
+.searchbar input{width:100%;border:2px solid var(--line);border-radius:999px;padding:15px 20px;
+  font:inherit;font-size:17px;background:var(--card);color:var(--ink);min-height:56px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
+  padding:9px 15px;font-size:14.5px;font-weight:700;min-height:40px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:8px 0 10px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:920px){.grid{grid-template-columns:repeat(4,1fr)}}
+.item{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column}
+.item.sel{border-color:var(--green);border-width:2.5px;background:var(--green-soft);box-shadow:0 4px 16px rgba(20,102,60,.22)}
+.thumb{height:118px;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden;margin-bottom:10px}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.thumb .ph{font-size:40px;font-weight:800;color:var(--green);opacity:.35}
+.item h3{margin:0;font-size:17px;line-height:1.25}
+.item .pref{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.4;flex:1}
+.item .alt{margin:3px 0 0;font-size:12px;color:var(--muted);line-height:1.4}
+.item .alt span{font-weight:700}
+.needbtn{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;border-radius:14px;
+  border:2px solid var(--green);background:var(--card);color:var(--green-d);
+  padding:10px 13px;font-size:16.5px;font-weight:800;line-height:1.2;text-align:left}
+@media (prefers-color-scheme:dark){.needbtn{color:#bfe6cc}}
+.needbtn .box{flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:2.5px solid var(--green);
+  display:grid;place-items:center;font-size:20px;font-weight:900;line-height:1;background:var(--card);color:transparent}
+.needbtn.on{background:var(--green);color:#fff}
+.needbtn.on .box{background:#fff;border-color:#fff;color:var(--green-d)}
+.needbtn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.noresult{text-align:center;color:var(--muted);font-size:16px;padding:36px 10px;line-height:1.5}
+
+/* name + note */
+.namebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:22px 0;box-shadow:var(--shadow)}
+.namebox label{font-weight:800;font-size:16px;display:block;margin-bottom:8px}
+.namebox input{width:100%;border:2px solid var(--line);border-radius:12px;padding:13px 15px;
+  font:inherit;font-size:17px;background:var(--bg);color:var(--ink);min-height:52px}
+.foot{color:var(--muted);font-size:13.5px;line-height:1.55;margin:18px 0 8px}
+
+/* sticky tray */
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);
+  border-top:1.5px solid var(--line);box-shadow:0 -4px 20px rgba(0,0,0,.10);
+  padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.trayin{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.tray .info{flex:1;min-width:0}
+.tray .info b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tray .info span{font-size:13.5px;color:var(--muted)}
+#submitBtn{background:var(--amber);color:#fff;border:0;border-radius:999px;padding:16px 26px;
+  font-size:18px;font-weight:800;min-height:58px;white-space:nowrap}
+#submitBtn:disabled{opacity:.45}
+@media(max-width:560px){.trayin{gap:10px}.tray .info b{white-space:normal;line-height:1.25}
+#submitBtn{padding:14px 16px;font-size:16px}}
+
+/* review sheet */
+.overlay{position:fixed;inset:0;background:rgba(10,20,12,.55);z-index:60;display:none;
+  align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:640px;max-height:92vh;overflow:auto;
+  border-radius:22px 22px 0 0;padding:22px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:22px}}
+.sheet h2{margin:0 0 4px;font-size:24px}
+.sendbtn{width:100%;background:var(--green);color:#fff;border:0;border-radius:999px;padding:18px;
+  font-size:19px;font-weight:800;min-height:62px;margin-top:14px}
+.closebtn{width:100%;background:none;border:0;color:var(--muted);font-size:16px;font-weight:700;
+  padding:14px;min-height:50px;margin-top:4px}
+.done{display:none;text-align:center;padding:10px 0}
+.done.show{display:block}
+.done .big{font-size:52px;color:var(--green)}
+.done .big.err{color:var(--red)}
+body.sending main,body.sending .hero{pointer-events:none}
+.done h3{font-size:23px;margin:8px 0 6px}
+.done p{color:var(--muted);line-height:1.55;font-size:16px}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="langbar" role="group" aria-label="Language / Язык / Dil">
+      <button class="langbtn on" type="button" data-lang="en" aria-pressed="true" aria-label="English" title="English"><svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="2.7"/><rect x="24" width="12" height="40" fill="#fff"/><rect y="14" width="60" height="12" fill="#fff"/><rect x="26.5" width="7" height="40" fill="#C8102E"/><rect y="16.5" width="60" height="7" fill="#C8102E"/></svg></button>
+      <button class="langbtn" type="button" data-lang="ru" aria-pressed="false" aria-label="Русский" title="Русский"><svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="60" height="13.34" fill="#fff"/><rect y="13.33" width="60" height="13.34" fill="#0039A6"/><rect y="26.66" width="60" height="13.34" fill="#D52B1E"/></svg></button>
+      <button class="langbtn" type="button" data-lang="tr" aria-pressed="false" aria-label="Türkçe" title="Türkçe"><svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#E30A17"/><circle cx="21" cy="20" r="10" fill="#fff"/><circle cx="23.8" cy="20" r="8" fill="#E30A17"/><polygon points="38,14 39.8,18.2 44.3,18.4 40.8,21.2 42,25.6 38,23 34,25.6 35.2,21.2 31.7,18.4 36.2,18.2" fill="#fff" transform="rotate(-90 38 20)"/></svg></button>
+    </div>
+    <h1 data-i18n="h1">What do you need?</h1>
+    <p data-i18n="heroP">Talk, write in your own language, take a photo of your paper list, or tick the items below. Just say what you need — no quantities. Then press Submit once — your list goes straight to Onur for approval, and nothing is ordered until he approves.</p>
+    <div class="steps">
+      <span class="step"><b>1</b><span data-i18n="step1">You submit</span></span>
+      <span class="step"><b>2</b><span data-i18n="step2">Onur approves</span></span>
+      <span class="step"><b>3</b><span data-i18n="step3">Order &amp; delivery</span></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="modes" role="tablist" aria-label="Ways to add to your list" data-i18n-aria="modesAria">
+    <button class="mode" id="modeVoice" type="button">
+      <span class="dot"></span>
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span class="t" data-i18n="modeTalk">Talk</span><span class="s" data-i18n="modeTalkSub">Record your voice</span>
+    </button>
+    <button class="mode" id="modeWrite" type="button">
+      <span class="dot"></span>
+      <svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg>
+      <span class="t" data-i18n="modeWrite">Write</span><span class="s" data-i18n="modeWriteSub">Any language is OK</span>
+    </button>
+    <button class="mode" id="modePhoto" type="button">
+      <span class="dot"></span>
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span class="t" data-i18n="modePhoto">Photo</span><span class="s" data-i18n="modePhotoSub">Photo of paper list</span>
+    </button>
+  </div>
+
+  <section class="panel" id="panelVoice">
+    <h2 data-i18n="voiceH">Talk — say what you need</h2>
+    <p class="hint" data-i18n="voiceHint">Speak in any language. Just say what you need — no quantities. Example: “Milk, eggs and bananas please.” Muse will suggest quantities for Onur to approve.</p>
+    <div id="recIdle">
+      <button class="bigbtn primary" id="recStart" type="button" data-i18n="recStart">● Start recording</button>
+    </div>
+    <div id="recLive" style="display:none">
+      <div class="timer" id="recTimer">0:00</div>
+      <button class="bigbtn rec" id="recStop" type="button"><span class="pulse"></span><span data-i18n="recStop">Stop</span></button>
+    </div>
+    <div id="recDone" style="display:none">
+      <p class="msg" style="margin-top:0"><strong data-i18n="recGood">Good — listen to check:</strong></p>
+      <audio id="recAudio" controls></audio>
+      <div class="rowbtns">
+        <button class="bigbtn ghost" id="recAgain" type="button" data-i18n="recAgain">Record again</button>
+        <button class="bigbtn ghost" id="recDelete" type="button" data-i18n="recDelete">Delete</button>
+      </div>
+    </div>
+    <p class="msg err" id="recErr" style="display:none"></p>
+  </section>
+
+  <section class="panel" id="panelWrite">
+    <h2 data-i18n="writeH">Write — in your own language</h2>
+    <p class="hint" data-i18n="writeHint">Write what you need — no quantities. Any language is OK — Muse will read and translate it, then suggest quantities for Onur to approve.</p>
+    <textarea id="writeText" data-i18n-ph="writePh" placeholder="Example: milk, eggs, chicken, rice, soap for washing dishes…"></textarea>
+  </section>
+
+  <section class="panel" id="panelPhoto">
+    <h2 data-i18n="photoH">Photo — of your paper list</h2>
+    <p class="hint" data-i18n="photoHint">Write your list on paper, then take a clear photo. Muse will read it.</p>
+    <input type="file" id="photoCam" accept="image/*" capture="environment">
+    <input type="file" id="photoGal" accept="image/*">
+    <div class="rowbtns" style="margin-top:0">
+      <button class="bigbtn primary" id="photoTake" type="button" data-i18n="photoTake">Take photo</button>
+      <button class="bigbtn ghost" id="photoPick" type="button" data-i18n="photoPick">Choose photo</button>
+    </div>
+    <img id="photoPrev" alt="Your paper list photo" data-i18n-alt="photoAlt">
+    <div class="rowbtns" id="photoBtns" style="display:none">
+      <button class="bigbtn ghost" id="photoRemove" type="button" data-i18n="photoRemove">Remove photo</button>
+    </div>
+  </section>
+
+  <div class="cathead">
+    <h2 data-i18n="catH">Or tap the items</h2>
+    <p data-i18n-html="catP">The 100 things this house orders most from Carrefour, with the usual brand. Tick <strong>“I need this”</strong> for anything you need — don't choose quantities. Muse will suggest quantities from the usual orders and Onur will approve or change them. You can also talk, write, or send a photo above — use one way, or mix them.</p>
+  </div>
+
+  <div class="searchbar">
+    <input id="search" type="search" data-i18n-ph="searchPh" data-i18n-aria="searchAria" placeholder="Search — milk, eggs, chicken…" aria-label="Search items">
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <p class="noresult" id="noResult" style="display:none" data-i18n-html="noResult">No item found.<br>That is OK — talk, write, or send a photo above, and Muse will find it for Onur to check.</p>
+
+  <div class="namebox">
+    <label for="helperName" data-i18n="nameLabel">Your name</label>
+    <input id="helperName" type="text" autocomplete="name" data-i18n-ph="namePh" placeholder="Optional">
+  </div>
+
+  <p class="foot" data-i18n="foot">You don't choose quantities. When you press Submit, Muse sends your list to Onur for approval and suggests quantities from the usual orders; Onur can approve or change them. Anything not on this list goes to Onur with the best Carrefour match. Only after Onur approves is the order placed and followed through delivery.</p>
+
+</main>
+
+<div class="tray">
+  <div class="trayin">
+    <div class="info"><b id="trayTitle">Nothing yet</b><span id="traySub">Talk, write, photo, or tap items</span></div>
+    <button id="submitBtn" type="button" disabled>Submit</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="done" id="sheetDone">
+      <div class="big" aria-hidden="true">✓</div>
+      <h3 data-i18n="sentTitle">Sent ✓</h3>
+      <p data-i18n="sentText">Thank you! Your list has gone to Onur for approval. You don't need to do anything else.</p>
+      <button class="closebtn" id="doneClose" type="button" data-i18n="closeBtn">Close</button>
+    </div>
+    <div class="done" id="sheetError">
+      <div class="big err" aria-hidden="true">!</div>
+      <h3 data-i18n="retryTitle">Could not send</h3>
+      <p data-i18n="retryText">Please check your internet connection, then try again.</p>
+      <button class="sendbtn" id="retryBtn" type="button" data-i18n="tryAgain">Try again</button>
+      <button class="closebtn" id="errorClose" type="button" data-i18n="closeBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var ITEMS = [{"n":1,"item":"Orange Juice","pref":"Fresh Orange Juice 1L","alt":"Barakat 1.5L","ev":"12+ orders","unit":"bottle","url":"https://www.carrefouruae.com/mafuae/en/fresh-juices/fresh-orange-juice-1-l/p/2215196","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2135282/1776852628/2135282_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":2,"item":"Oranges","pref":"Valencia Oranges 3kg","alt":"Other oranges 3kg","ev":"10+ orders","unit":"bag","url":"https://www.carrefouruae.com/mafuae/en/fresh-fruits/mf-valencia-oranges-3kg/p/2175463","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2175463/1724072403/2175463_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":3,"item":"Sourdough Bread","pref":"Carrefour Country Bloomer Sourdough 1 pack","alt":"Sourdough loaf; White Bloomer","ev":"10+ orders","unit":"loaf","url":"https://www.carrefouruae.com/mafuae/en/sourdough-bread/wb-country-bloomer-sourdough-pc/p/1885818","img":"https://cdn.mafrservices.com/sys-master-root/h95/hf8/50553578094622/1885818_main.jpg?im=Resize=(300,300)","cat":"Bakery"},{"n":4,"item":"Coke Zero","pref":"Coca-Cola Zero Sugar Cans 330ml x6","alt":"500ml bottle; single can; mini cans","ev":"10+ orders","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/soft-drinks/coca-cola-zero-sugar-can-330ml-pack-of-6/p/743862","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/743862/1786950600/743862_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":5,"item":"Bananas","pref":"Chiquita Banana 500g; qty 2 for ~1kg","alt":"Other bananas","ev":"9+ orders","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/banana/chiquita-banana/p/2398521","img":"https://cdn.mafrservices.com/sys-master-root/h1b/h16/13721043501086/1078988_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":6,"item":"Sparkling Water","pref":"Oasis Blu Sparkling Water 1L x6; qty 1-2","alt":"Al Ain sparkling lime","ev":"8 orders / 12 packs","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/beverages/oasis-blu-sparkling-water-1l-pack-of-6/p/2348264","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1592968/1786947000/1592968_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":7,"item":"Peach Iced Tea","pref":"Lipton Ice Tea Peach 320ml x6","alt":"Lipton Peach 290ml x6","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/iced-tea/lipton-ice-tea-peach-can-320ml-pack-of-6/p/2378526","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/267867/1776255000/267867_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":8,"item":"Nutella","pref":"Nutella Hazelnut Spread 750g + 75g extra","alt":"Nutella 400g jar","ev":"7 orders; searched","unit":"jar","url":"https://www.carrefouruae.com/mafuae/en/choco-spreads/nutella-750g/p/10249","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1674745/1759983004/1674745_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":9,"item":"Yoghurt","pref":"Almarai Full Fat Yoghurt 1kg","alt":"Almarai Sour; Hayatna Sour; Marmum Greek","ev":"7+ combined","unit":"tub","url":"https://www.carrefouruae.com/mafuae/en/laban-yogurt/almarai-full-fat-yoghurt-1kg/p/2145123","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/783920/1756703404/783920_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":10,"item":"Baguette","pref":"Carrefour 1/2 Baguette 125g","alt":"Other baguette","ev":"7+ orders","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/sandwich-baguette/1-2-baguette-125-g/p/755730","img":"https://cdn.mafrservices.com/sys-master-root/h28/h74/14729010577438/755730_main.jpg?im=Resize=(300,300)","cat":"Bakery"},{"n":11,"item":"Avocado","pref":"Hass Avocado 2 pieces, 350g","alt":"Hass Premium 500g","ev":"6+ orders","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/avocado/mf-rte-avocado-350g/p/1085159","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1085159/1788850959/1085159_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":12,"item":"Drinking Water","pref":"Al Ain Low Sodium Water 500ml x24","alt":"Al Ain 500ml x12","ev":"6+ orders","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/water/al-ain-low-sodium-bottled-drinking-water-500ml-pack-of-24/p/2398536","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1602891/1746007602/1602891_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":13,"item":"Eggs","pref":"Jenan Large White Eggs 15 pieces","alt":"Al Jazira 15; Saha 30; Jenan DHA 30","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/white-eggs/jenan-white-eggs-flip-top-l-15-s/p/1102885","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1102885/1744959603/1102885_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":14,"item":"Butter","pref":"Ambassador Unsalted Butter 200g x2","alt":"Elle & Vire Salted 200g; Lurpak","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/table-margarine/ambassador-unsalted-2x200g-sp/p/2191847","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2191847/1751044804/2191847_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":15,"item":"Milk","pref":"Almarai UHT Milk Full Fat 1L x4","alt":"Carrefour UHT 1L x4; Almarai Fresh 1L","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/milk/almarai-uht-milk-full-fat-1l-pack-of-4/p/2265473","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1140626/1761376206/1140626_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":16,"item":"Chicken Breast","pref":"Al Khazna Fresh Chicken Breast 500g","alt":"Al Khazna 1kg; Alyoum; Carrefour; Saha","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/poultry-meat/al-khazna-fresh-chicken-breast-500g/p/2235230","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/331527/1756872603/331527_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":17,"item":"Whole Chicken","pref":"Darzood Organic Fresh Whole Chicken 900g","alt":"Darzood 1.2kg","ev":"Named usual","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/whole-chicken/dar-zood-organic-f-chicken-900g/p/1803144","img":"https://cdn.mafrservices.com/sys-master-root/h1c/h52/51636933558302/1803144_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":18,"item":"Buffalo Cubes","pref":"Indian Buffalo Cubes 500g","alt":"Pakistan veal cubes","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/beef/indian-buffalo-cubes-500g/p/2235229","img":"https://cdn.mafrservices.com/sys-master-root/hd3/hef/62006224453662/1908492_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":19,"item":"Salmon Fillet","pref":"Norwegian Salmon Fillet 500g","alt":"Organic Salmon Fillet 600g","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/fish/norwegian-salmon-fillet-500g/p/2185166","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/72891/1730372403/72891_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":20,"item":"Ice Cream Bar","pref":"Magnum Classic Ice Cream 100ml","alt":"London Dairy cones; Cornetto","ev":"Named usual","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/ice-cream/magnum-classic-ice-cream-100ml/p/2336525","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1214504/1761106204/1214504_main.jpg?im=Resize=(300,300)","cat":"Frozen"},{"n":21,"item":"Rice","pref":"Sunwhite Calrose Rice 2kg","alt":"Other Calrose rice","ev":"Named usual","unit":"bag","url":"https://www.carrefouruae.com/mafuae/en/rice/sunwhite-calrose-rice-2kg/p/2165356","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/8998/1750417203/8998_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":22,"item":"Lemon","pref":"Lemon 600g","alt":"Lime","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/fresh-fruits/lemon-600g/p/2175473","img":"https://cdn.mafrservices.com/sys-master-root/h77/h80/12631670718494/446434_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":23,"item":"Lime","pref":"Green Lime 500g","alt":"Lemon","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/lemon-lime/lime-green/p/446444","img":"https://cdn.mafrservices.com/sys-master-root/hc6/h59/9913195790366/446444_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":24,"item":"Tomato","pref":"Premium Tomato Bunch 500g","alt":"Other fresh tomatoes","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/tomato/tomato-bunch-red-premium-ph/p/1792194","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1792194/1741342208/1792194_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":25,"item":"Red Onions","pref":"Red Onions 3kg bag","alt":"Brown/yellow onions 500g","ev":"Named usual","unit":"bag","url":"https://www.carrefouruae.com/mafuae/en/onion-shalots/onion-red-bag-3kg-pp/p/638671","img":"https://cdn.mafrservices.com/sys-master-root/hc3/h12/13708910985246/638671_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":26,"item":"Potato","pref":"Potato 500g","alt":"Potatoes 3kg; organic potato","ev":"Named usual; searched","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/root-vegetables/potato/p/1344019","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1344019/1794204600/1344019_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":27,"item":"Lettuce","pref":"Iceberg Lettuce 1 piece","alt":"Armela butterhead; Lollo Bionda","ev":"Named usual","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/salads/lettuce-iceberg-pp/p/941194","img":"https://cdn.mafrservices.com/sys-master-root/hfc/h99/9929880043550/941194_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":28,"item":"Cucumber","pref":"Carrefour Fresh Cucumbers 500g","alt":"Other cucumbers","ev":"Named usual","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/cucumber/mf-fresh-cucumber-500g/p/1876556","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1876556/1773068673/1876556_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":29,"item":"Coriander","pref":"Fresh Coriander 200g","alt":"Other fresh herbs","ev":"Named usual","unit":"bunch","url":"https://www.carrefouruae.com/mafuae/en/fresh-herbs/coriander-200g/p/2235533","img":"https://cdn.mafrservices.com/sys-master-root/h8a/had/13787286568990/1207518_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":30,"item":"Apples","pref":"Royal Gala Apple 600g","alt":"Other apples","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/fresh-fruits/royal-gala-apple-600g/p/2175423","img":"https://cdn.mafrservices.com/sys-master-root/h09/hd1/11052393103390/638657_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":31,"item":"Oreo Chocolate","pref":"Cadbury Dairy Milk Oreo 35g x12","alt":"Single 35g; Oreo Mini 145g","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/chocolate-bars/cadbury-dairy-milk-oreo-chocolate-35g-pack-of-12/p/2185312","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1905312/1755749403/1905312_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":32,"item":"Oreo Cookies","pref":"Oreo Milk Chocolate Cookies 36.8g x12","alt":"Other Oreo packs","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/biscuits-wafers/oreo-milk-chocolate-cookies-sandwich-biscuits-36-8g-pack-of-12/p/2165299","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1939416/1785719400/1939416_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":33,"item":"Shredded Mozzarella","pref":"The Three Cows Shredded Mozzarella 200g x2","alt":"President 1.1kg; Carrefour 200g/400g","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/cheese-spreads/the-three-cows-shredded-mozzarella-cheese-200g-pack-of-2/p/2385408","img":"https://cdn.mafrservices.com/sys-master-root/hea/hbb/13954111111198/1503498_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":34,"item":"Crackers","pref":"Ritz Original Crackers 39.6g x12","alt":"Other Ritz","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/crackers/ritz-original-crackers-39-6g-pack-of-12/p/2385504","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1939408/1785719400/1939408_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":35,"item":"Cream Cheese","pref":"Philadelphia Original Cream Cheese 280g","alt":"Other cream cheese","ev":"Buy Again","unit":"tub","url":"https://www.carrefouruae.com/mafuae/en/cheese-spreads/philadelphia-original-cream-cheese-spread-280g/p/2428452","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1632057/1785719400/1632057_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":36,"item":"Pickled Cucumbers","pref":"Bizim Tarla Cucumber Pickle 670g","alt":"Mechalany; Namakin","ev":"Buy Again","unit":"jar","url":"https://www.carrefouruae.com/mafuae/en/pickled-vegetables/bizim-tarla-cucumber-pickle-670g/p/2415272","img":"https://cdn.mafrservices.com/sys-master-root/ha2/h8c/26941283500062/1764454_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":37,"item":"Baking Soda","pref":"Arm & Hammer Pure Baking Soda 907g","alt":"Other baking soda","ev":"Buy Again","unit":"box","url":"https://www.carrefouruae.com/mafuae/en/baking-soda/arm-and-hammer-pure-baking-soda-907g/p/2255271","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1727241/1747990803/1727241_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":38,"item":"Mayonnaise","pref":"Heinz Mayo Classic 225ml","alt":"Other mayonnaise","ev":"Buy Again","unit":"bottle","url":"https://www.carrefouruae.com/mafuae/en/mayonnaise/heinz-mayo-classic-td-225ml/p/1216941","img":"https://cdn.mafrservices.com/sys-master-root/hcc/h2b/34949456199710/1216941_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":39,"item":"Tomato Paste","pref":"Al Ain Tomato Paste 135g x8","alt":"Carrefour tomato sauce","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/tomato-paste/al-ain-tomato-paste-tetrapak-135gx8/p/862610","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/862610/1764223803/862610_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":40,"item":"Mushrooms","pref":"Portobello Mushroom 250g","alt":"Other mushrooms","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/mushrooms/mushroom-portobello/p/892986","img":"https://cdn.mafrservices.com/sys-master-root/hed/h72/12541473914910/892986_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":41,"item":"Beef Ribeye","pref":"USA Hereford Beef Ribeye 250g","alt":"Australian ribeye 500g","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/american-beef/usa-hereford-beef-ribeye-di-/p/2267865","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2267865/1795000200/2267865_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":42,"item":"Green Chili","pref":"Thai Green Chili 125g","alt":"Other green chili","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/capsicum-chilli/chili-green-pp/p/425298","img":"https://cdn.mafrservices.com/sys-master-root/h33/hd8/15039610978334/425298_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":43,"item":"Green Capsicum","pref":"Green Capsicum 500g","alt":"Other capsicum","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/capsicum-chilli/capsicum-green/p/489966","img":"https://cdn.mafrservices.com/sys-master-root/h91/hf2/62473804644382/489966_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":44,"item":"Cabbage","pref":"White Cabbage 500g","alt":"Other cabbage","ev":"Buy Again","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/cabbage/cabbage-white-round-kg-ep/p/70727","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/70727/1726038453/70727_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":45,"item":"Veal Cubes","pref":"Pakistan Veal Cubes Bone-In 500g","alt":"Pakistan veal boneless","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/asian-veal/pak-veal-carcass-cubes-bone-in-di-/p/2250163","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2250163/1754384404/2250163_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":46,"item":"Beetroot","pref":"Beetroot 750g","alt":"Other beetroot","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/root-vegetables/beetroot/p/71561","img":"https://cdn.mafrservices.com/sys-master-root/h9a/ha6/49223757529118/71561_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":47,"item":"Milk Chocolate","pref":"Cadbury Dairy Milk Classic 32g x12","alt":"160g bar; single 32g","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/snacking-chocolates/cadbury-classic-32gx12/p/2241651","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2241651/1777270200/2241651_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":48,"item":"Pasta","pref":"Barilla Penne Rigate 500g","alt":"Panzani pasta 400g x3","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/short-cut-pasta/barilla-penne-rigate-500gr/p/8854","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/8854/1791663000/8854_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":49,"item":"Nutella Biscuits","pref":"Nutella B-Ready 220g","alt":"Nutella jar","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/snacking-chocolates/nutella-b-ready-t-1x10-220g/p/1571647","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1571647/1768295400/1571647_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":50,"item":"Ice Cream Cone","pref":"London Dairy Strawberry Cone 120ml","alt":"Double Chocolate cone; Cornetto","ev":"Buy Again","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/individual-box/london-dairy-cone-straw-120ml/p/374533","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/374533/1739279403/374533_main.jpg?im=Resize=(300,300)","cat":"Frozen"},{"n":51,"item":"Halley Biscuits","pref":"Ulker Halley 300g","alt":"Other coated biscuits","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/coated-biscuits/ulker-halley-cake-300gr/p/990712","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/990712/1780899000/990712_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":52,"item":"Hazelnut Chocolate","pref":"Cadbury Dairy Milk Hazelnut 32g x12","alt":"Other Cadbury","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/snacking-chocolates/cadbury-hazelnut-32gx12/p/2241633","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2241633/1777270200/2241633_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":53,"item":"Halloumi","pref":"Pittas Halloumi 200g","alt":"Other halloumi","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/halloumi-akawi-kashkawal/marias-pittas-halomi-200g/p/798899","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/798899/1728466804/798899_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":54,"item":"Fruit & Nut Chocolate","pref":"Cadbury Dairy Milk Fruit & Nut 212g","alt":"32g x12; 160g","ev":"Buy Again","unit":"bar","url":"https://www.carrefouruae.com/mafuae/en/tablet-chocolates/cadbury-fruit-nut-212g/p/2243860","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2243860/1785719400/2243860_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":55,"item":"Soup Bones","pref":"Bones 500g","alt":"Other stock bones","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/lamb-offals/bones/p/69349","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/69349/1737968405/69349_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":56,"item":"Coca-Cola","pref":"Coca-Cola Original PET 500ml","alt":"Coke Zero","ev":"Buy Again","unit":"bottle","url":"https://www.carrefouruae.com/mafuae/en/cola/coca-cola-pet-500ml/p/307546","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/307546/1776429000/307546_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":57,"item":"Cooking Cream","pref":"Almarai Cooking Cream 250ml","alt":"Other cooking cream","ev":"Buy Again","unit":"carton","url":"https://www.carrefouruae.com/mafuae/en/cooking-cream/almarai-cooking-cream-250ml/p/1191047","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1191047/1753596603/1191047_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":58,"item":"Black Pepper","pref":"Bayara Whole Black Pepper 200g","alt":"Bayara pepper powder 100g","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/black-pepper/bayara-black-pepper-whole-200gr/p/69431","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/69431/1758268204/69431_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":59,"item":"Cinnamon","pref":"Bayara Cinnamon Powder 100g","alt":"Other cinnamon","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/spices/cinnamon-powder/p/64825","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/64825/1731340203/64825_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":60,"item":"Brown Onions","pref":"Brown/Yellow Onion 500g","alt":"Red onions","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/onion-shalots/onion-brown-yellow/p/447545","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/447545/1756888287/447545_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":61,"item":"Shrimps","pref":"Carrefour Jumbo Shrimps 400g","alt":"Other shrimps","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/shrimps/crf-shrimps-jumbo-400g/p/1893316","img":"https://cdn.mafrservices.com/sys-master-root/h36/h5c/49478037274654/1893316_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":62,"item":"Carrots","pref":"Carrot Loose 500g","alt":"Other carrots","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/carrot/carrot-loose-ep/p/1078651","img":"https://cdn.mafrservices.com/sys-master-root/hdc/h35/15021002981406/1078651_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":63,"item":"Samoon Bread","pref":"Samoon Sesame Bread 6 pieces","alt":"Other Arabic bread","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/arabic-bread/samoon-sesame-x6/p/830252","img":"https://cdn.mafrservices.com/sys-master-root/hba/he4/14817435123742/830252_main.jpg?im=Resize=(300,300)","cat":"Bakery"},{"n":64,"item":"Lasagna Sheets","pref":"Carrefour Lasagna Sheets 250g","alt":"Other lasagna sheets","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/pasta-gnocchi-sauces/crf-lasagna-sheet-250g/p/1432394","img":"https://cdn.mafrservices.com/sys-master-root/hc6/h7b/46641017749534/1432394_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":65,"item":"Chicken Nuggets","pref":"Sadia Chicken Nuggets 1kg","alt":"Freshly Foods tempura nuggets","ev":"Buy Again","unit":"bag","url":"https://www.carrefouruae.com/mafuae/en/chicken-nuggets/sadia-chicken-nuggets-750g-250g/p/1309474","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1309474/1782612600/1309474_main.jpg?im=Resize=(300,300)","cat":"Frozen"},{"n":66,"item":"Turkey Breast","pref":"Tulkarem Roasted Turkey Breast 250g","alt":"Other sliced turkey","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/smoked-roasted-turkey/tulkarem-tur-smoked-breast-plain/p/1877108","img":"https://cdn.mafrservices.com/sys-master-root/he6/hf4/44726442197022/1877108_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":67,"item":"Flake Chocolate","pref":"Cadbury Flake 15g x36","alt":"Single 15g","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/tablet-chocolates/cadbury-flake-15gx36/p/1927314","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1927314/1785719400/1927314_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":68,"item":"Vanilla Ice Cream","pref":"Baskin Robbins Vanilla Ice Cream 1L","alt":"London Dairy Vanilla 1L","ev":"Buy Again","unit":"tub","url":"https://www.carrefouruae.com/mafuae/en/family-pack-ice-cream/baskin-robbins-vanilla-1l/p/417089","img":"https://cdn.mafrservices.com/sys-master-root/h1e/h9e/30318595211294/417089_main.jpg?im=Resize=(300,300)","cat":"Frozen"},{"n":69,"item":"Wafers","pref":"Loacker Napolitaner Wafers 45g x5","alt":"Other Loacker","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/wafers/loacker-multipack-napolitaner-45gx5/p/106808","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/106808/1747036803/106808_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":70,"item":"Bleach","pref":"Clorox Bleach 1.89L","alt":"Other bleach","ev":"Buy Again","unit":"bottle","url":"https://www.carrefouruae.com/mafuae/en/multi-purpose-cleaner/clorox-bleach-1-89l/p/1108","img":"https://cdn.mafrservices.com/sys-master-root/ha8/h56/52081998168094/1108_main.jpg?im=Resize=(300,300)","cat":"Home"},{"n":71,"item":"Fresh Thyme","pref":"Thyme Punnet 20g","alt":"Other fresh herbs","ev":"Buy Again","unit":"punnet","url":"https://www.carrefouruae.com/mafuae/en/fresh-herbs/thyme-punnet-pp/p/1135357","img":"https://cdn.mafrservices.com/sys-master-root/h8a/hc1/14728488452126/1135357_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":72,"item":"Tomato Sauce","pref":"Carrefour Tomato Sauce 400g","alt":"Al Ain tomato paste","ev":"Buy Again","unit":"jar","url":"https://www.carrefouruae.com/mafuae/en/tomato-paste/crf-tomato-sauce-400g/p/1137976","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1137976/1783927200/1137976_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":73,"item":"Instant Coffee","pref":"Carrefour Gold Instant Coffee 200g","alt":"Lavazza beans","ev":"Buy Again","unit":"jar","url":"https://www.carrefouruae.com/mafuae/en/premium-coffee/crf-gold-instant-coffee-200g/p/1152916","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1152916/1726120804/1152916_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":74,"item":"Toilet Cleaner","pref":"Clorox Toilet Cleaner Original 709ml","alt":"Clorox Fresh scent","ev":"Buy Again","unit":"bottle","url":"https://www.carrefouruae.com/mafuae/en/toilet-cleaner/clorox-manual-bc-regular-709ml/p/1166154","img":"https://cdn.mafrservices.com/sys-master-root/h78/hbb/63674901463070/1166154_main.jpg?im=Resize=(300,300)","cat":"Home"},{"n":75,"item":"Greek Yoghurt","pref":"Marmum Greek Yogurt 336g","alt":"Almarai yoghurt","ev":"Buy Again","unit":"tub","url":"https://www.carrefouruae.com/mafuae/en/greek-yogurt/marmum-greek-yogurt-336g/p/1237634","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1237634/1781068200/1237634_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":76,"item":"Garlic","pref":"Garlic Spain 250g","alt":"Other garlic","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/garlic-ginger/garlic-spain-250g/p/1265477","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1265477/1784718000/1265477_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":77,"item":"Corn Oil","pref":"Carrefour Corn Oil 3L","alt":"Other corn oil","ev":"Buy Again","unit":"bottle","url":"https://www.carrefouruae.com/mafuae/en/corn-oil/crf-corn-oil-3l/p/1331169","img":"https://cdn.mafrservices.com/sys-master-root/h0c/h5d/45541120737310/1331169_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":78,"item":"White Bread","pref":"Lusine Sliced White Bread 600g","alt":"Samoon; baguette","ev":"Buy Again","unit":"loaf","url":"https://www.carrefouruae.com/mafuae/en/white-sliced-bread/lusine-sliced-white-bread-600g/p/1355465","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1355465/1756703404/1355465_main.jpg?im=Resize=(300,300)","cat":"Bakery"},{"n":79,"item":"Chicken Legs","pref":"Fresh Chicken Legs UAE 500g","alt":"Chicken thighs","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/chicken/uae-chicken-legs-bone-in-tr-/p/1593956","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1593956/1751616004/1593956_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":80,"item":"KitKat","pref":"KitKat Chunky 40g x24","alt":"Other KitKat","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/snacking-chocolates/kitkat-chunky-40gx24/p/1594724","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1594724/1781788200/1594724_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":81,"item":"Rocket Leaves","pref":"Fresh Rocket Leaves 1 bunch","alt":"Other salad leaves","ev":"Buy Again","unit":"bunch","url":"https://www.carrefouruae.com/mafuae/en/fresh-herbs/rocket-gargeer/p/1711012","img":"https://cdn.mafrservices.com/sys-master-root/h4d/h53/10096647241758/1711012_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":82,"item":"Parmesan","pref":"Ambrosi Parmigiano Reggiano 150g","alt":"Other parmesan","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/italian-cheese/ambrosi-parmigianno-14-16-m-150g/p/1726271","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1726271/1756779003/1726271_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":83,"item":"Pepsi Zero","pref":"Pepsi Zero Sugar Cans 330ml x6","alt":"Coke Zero","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/cola/pepsi-black-core-330mlx6/p/1783671","img":"https://cdn.mafrservices.com/sys-master-root/h61/hd9/62167976214558/1783671_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":84,"item":"Coffee Beans","pref":"Lavazza Qualita Oro Coffee Beans 1kg","alt":"Instant coffee","ev":"Buy Again","unit":"bag","url":"https://www.carrefouruae.com/mafuae/en/beans/lavazza-qualita-oro-coffee-bean-1kg/p/1836236","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1836236/1752754205/1836236_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":85,"item":"Timeout Chocolate","pref":"Cadbury Timeout Wafer 20.8g","alt":"Other Cadbury","ev":"Buy Again","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/snacking-chocolates/cadbury-timeout-wafer-20-8g/p/1841807","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1841807/1785719400/1841807_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":86,"item":"Peanut Butter","pref":"Carrefour Crunchy Peanut Butter 510g","alt":"Smooth peanut butter","ev":"Buy Again","unit":"jar","url":"https://www.carrefouruae.com/mafuae/en/peanut-butter/crf-peanut-butter-crunchy-510g/p/2151889","img":"https://cdn.mafrservices.com/sys-master-root/h06/h90/64123185397790/2151889_main.jpg?im=Resize=(300,300)","cat":"Pantry"},{"n":87,"item":"Bounty","pref":"Bounty Chocolate 50g","alt":"Other chocolate bars","ev":"Buy Again","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/snacking-chocolates/bounty-50g/p/2247257","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2247257/1766074200/2247257_main.jpg?im=Resize=(300,300)","cat":"Snacks & Sweets"},{"n":88,"item":"Lamb Mince","pref":"Australian Lamb Mince 500g","alt":"Other lamb mince","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/australian-lamb/aus-lamb-meat-minced-dc-/p/2258105","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2258105/1776070800/2258105_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":89,"item":"Lime Sparkling Water","pref":"Al Ain Lime Sparkling Water 250ml","alt":"Oasis Blu","ev":"Buy Again","unit":"can","url":"https://www.carrefouruae.com/mafuae/en/flavoured-sparking-water/al-ain-sparkling-lime-250ml/p/2261888","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2261888/1759983004/2261888_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":90,"item":"Chicken Thighs","pref":"Jenan Fresh Chicken Thighs 500g","alt":"Chicken legs","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/chicken-thigh/jenan-frsh-chkn-thigh-500g/p/2293002","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/2293002/1777266600/2293002_main.jpg?im=Resize=(300,300)","cat":"Meat & Fish"},{"n":91,"item":"Sour Yoghurt","pref":"Almarai Sour Yoghurt 1kg","alt":"Hayatna Sour 1kg","ev":"Buy Again","unit":"tub","url":"https://www.carrefouruae.com/mafuae/en/laban-yogurt/almarai-sour-yoghurt-1kg/p/2255291","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1251011/1756703404/1251011_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":92,"item":"Fresh Milk","pref":"Almarai Fresh Milk Full Fat 1L","alt":"Almarai UHT; Carrefour UHT","ev":"Buy Again","unit":"bottle","url":"https://www.carrefouruae.com/mafuae/en/full-fat-milk/al-marai-milk-ff-1l/p/11532","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/11532/1749790803/11532_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":93,"item":"Butterhead Lettuce","pref":"Armela Green Butterhead Lettuce 1 piece","alt":"Iceberg; Lollo Bionda","ev":"Buy Again","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/salads/butterhead-green-armela/p/1604771","img":"https://cdn.mafrservices.com/sys-master-root/h26/hba/10079895257118/1604771_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":94,"item":"Cornetto","pref":"Cornetto Classico Ice Cream Cone 125g","alt":"London Dairy cones","ev":"Buy Again","unit":"piece","url":"https://www.carrefouruae.com/mafuae/en/cones/cornetto-classico-cream-125g/p/1158101","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1158101/1761106204/1158101_main.jpg?im=Resize=(300,300)","cat":"Frozen"},{"n":95,"item":"Eggs Family Pack","pref":"Saha Large White Eggs 30 pieces","alt":"Jenan 15; Al Jazira 15","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/white-eggs/saha-eggs-white-large-x30/p/253895","img":"https://cdn.mafrservices.com/sys-master-root/hac/h56/16699893415966/253895_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":96,"item":"Mini Coke Zero","pref":"Coca-Cola Zero Mini Cans 150ml x15","alt":"330ml x6 cans","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/cola/coca-cola-zero-15x150-ml-cans/p/1916229","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1916229/1759817408/1916229_main.jpg?im=Resize=(300,300)","cat":"Drinks"},{"n":97,"item":"Large Mozzarella","pref":"President Shredded Mozzarella 1.1kg","alt":"Three Cows; Carrefour shredded","ev":"Buy Again","unit":"bag","url":"https://www.carrefouruae.com/mafuae/en/shredded-grated-cheese/president-shrded-mozrela-900gr-200g/p/871986","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/871986/1782360600/871986_main.jpg?im=Resize=(300,300)","cat":"Dairy & Eggs"},{"n":98,"item":"Premium Avocado","pref":"Hass Avocado Premium 500g","alt":"Hass 2-piece pack","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/avocado/di-avocado-hass-premium/p/1808066","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1808066/1793261182/1808066_main.jpg?im=Resize=(300,300)","cat":"Fresh"},{"n":99,"item":"White Sourdough","pref":"Carrefour White Bloomer Sourdough 1 pack","alt":"Country Bloomer; sourdough loaf","ev":"Buy Again","unit":"loaf","url":"https://www.carrefouruae.com/mafuae/en/sourdough-bread/wb-white-bloomer-sourdough-pc/p/1885817","img":"https://cdn.mafrservices.com/sys-master-root/hd3/hac/50553577930782/1885817_main.jpg?im=Resize=(300,300)","cat":"Bakery"},{"n":100,"item":"Tempura Nuggets","pref":"Freshly Foods Chicken Tempura Nuggets 750g x2","alt":"Sadia nuggets","ev":"Buy Again","unit":"pack","url":"https://www.carrefouruae.com/mafuae/en/chicken-nuggets/fff-tempura-chicken-nuggets-750gmx2/p/1936348","img":"https://cdn.mafrservices.com/pim-content/UAE/media/product/1936348/1760076605/1936348_main.jpg?im=Resize=(300,300)","cat":"Frozen"}];
+var SUBMIT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfoS240YaUxgmS_g1Lw8bJ_zb9-oysfnFleHm8lYGUmEmkb-w/formResponse";
+var sending = false;
+var picked = {};        // n -> true when ticked (helper chooses no quantities)
+var voiceFile = null;   // File
+var photoFile = null;   // File
+var activeCat = "All";
+var searchQ = "";
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+
+/* ---------- language ---------- */
+var I18N = {"en": {"h1": "What do you need?", "heroP": "Talk, write in your own language, take a photo of your paper list, or tick the items below. Just say what you need — no quantities. Then press Submit once — your list goes straight to Onur for approval, and nothing is ordered until he approves.", "step1": "You submit", "step2": "Onur approves", "step3": "Order & delivery", "modesAria": "Ways to add to your list", "modeTalk": "Talk", "modeTalkSub": "Record your voice", "modeWrite": "Write", "modeWriteSub": "Any language is OK", "modePhoto": "Photo", "modePhotoSub": "Photo of paper list", "voiceH": "Talk — say what you need", "voiceHint": "Speak in any language. Just say what you need — no quantities. Example: “Milk, eggs and bananas please.” Muse will suggest quantities for Onur to approve.", "recStart": "● Start recording", "recStop": "Stop", "recGood": "Good — listen to check:", "recAgain": "Record again", "recDelete": "Delete", "errNoRec": "Recording is not available in this browser. Please write your list, or take a photo instead.", "errMic": "Microphone is blocked. Please allow the microphone in your browser settings — or write your list / take a photo instead.", "writeH": "Write — in your own language", "writeHint": "Write what you need — no quantities. Any language is OK — Muse will read and translate it, then suggest quantities for Onur to approve.", "writePh": "Example: milk, eggs, chicken, rice, soap for washing dishes…", "photoH": "Photo — of your paper list", "photoHint": "Write your list on paper, then take a clear photo. Muse will read it.", "photoTake": "Take photo", "photoPick": "Choose photo", "photoRemove": "Remove photo", "photoAlt": "Your paper list photo", "catH": "Or tap the items", "catP": "The 100 things this house orders most from Carrefour, with the usual brand. Tick <strong>“I need this”</strong> for anything you need — don't choose quantities. Muse will suggest quantities from the usual orders and Onur will approve or change them. You can also talk, write, or take a photo above — use one way, or mix them, then press Submit.", "searchPh": "Search — milk, eggs, chicken…", "searchAria": "Search items", "noResult": "No item found.<br>That is OK — talk, write, or send a photo above, and Muse will find it for Onur to check.", "nameLabel": "Your name", "namePh": "Optional", "foot": "You don't choose quantities. When you press Submit, Muse sends your list to Onur for approval and suggests quantities from the usual orders; Onur can approve or change them. Anything not on this list goes to Onur with the best Carrefour match. Only after Onur approves is the order placed and followed through delivery.", "trayNothing": "Nothing yet", "traySub": "Talk, write, photo, or tap items", "closeBtn": "Close", "orLabel": "Or:", "voicePart": "voice", "writtenPart": "written list", "photoPart": "photo", "needThis": "I need this", "trayQtyNote": "Muse will suggest quantities · Onur approves", "submitBtn": "Submit", "sending": "Sending…", "sentTitle": "Sent ✓", "sentText": "Thank you! Your list has gone to Onur for approval. You don't need to do anything else.", "retryTitle": "Could not send", "retryText": "Please check your internet connection, then try again.", "tryAgain": "Try again"}, "ru": {"h1": "Что вам нужно?", "heroP": "Говорите, пишите на своём языке, сфотографируйте список на бумаге или отметьте товары ниже. Просто скажите, что нужно, — без количества. Затем один раз нажмите «Отправить» — ваш список сразу уйдёт Onur на одобрение, и ничего не будет заказано без его одобрения.", "step1": "Вы отправляете", "step2": "Onur одобряет", "step3": "Заказ и доставка", "modesAria": "Способы добавить в список", "modeTalk": "Говорить", "modeTalkSub": "Запишите голос", "modeWrite": "Писать", "modeWriteSub": "Можно на любом языке", "modePhoto": "Фото", "modePhotoSub": "Фото списка на бумаге", "voiceH": "Говорить — скажите, что нужно", "voiceHint": "Говорите на любом языке. Просто скажите, что нужно, — без количества. Например: «Молоко, яйца и бананы, пожалуйста». Muse предложит количество для одобрения Onur.", "recStart": "● Начать запись", "recStop": "Стоп", "recGood": "Хорошо — послушайте, чтобы проверить:", "recAgain": "Записать ещё раз", "recDelete": "Удалить", "errNoRec": "Запись недоступна в этом браузере. Пожалуйста, напишите список или сделайте фото.", "errMic": "Микрофон заблокирован. Разрешите микрофон в настройках браузера — или напишите список / сделайте фото.", "writeH": "Писать — на вашем языке", "writeHint": "Напишите, что нужно, — без количества. Можно на любом языке — Muse прочитает и переведёт, а затем предложит количество для одобрения Onur.", "writePh": "Пример: молоко, яйца, курица, рис, средство для мытья посуды…", "photoH": "Фото — вашего списка на бумаге", "photoHint": "Напишите список на бумаге и сделайте чёткое фото. Muse прочитает его.", "photoTake": "Сделать фото", "photoPick": "Выбрать фото", "photoRemove": "Убрать фото", "photoAlt": "Фото вашего списка на бумаге", "catH": "Или нажмите товары", "catP": "100 товаров, которые этот дом заказывает в Carrefour чаще всего, с обычной маркой. Отметьте <strong>«Мне это нужно»</strong> для всего необходимого — количество выбирать не нужно. Muse предложит количество на основе обычных заказов, а Onur одобрит или изменит его. Можно также говорить, писать или сделать фото выше — одним способом или несколькими, затем нажмите «Отправить».", "searchPh": "Поиск — молоко, яйца, курица…", "searchAria": "Поиск товаров", "noResult": "Товар не найден.<br>Ничего страшного — скажите, напишите или отправьте фото выше, и Muse найдёт его для проверки Onur.", "nameLabel": "Ваше имя", "namePh": "Необязательно", "foot": "Количество вы не выбираете. Когда вы нажимаете «Отправить», Muse отправляет ваш список Onur на одобрение и предлагает количество на основе обычных заказов; Onur может одобрить или изменить его. Всё, чего нет в этом списке, отправится Onur с лучшим вариантом из Carrefour. Только после одобрения Onur заказ будет сделан и отслежен до доставки.", "trayNothing": "Пока ничего", "traySub": "Говорите, пишите, отправьте фото или нажмите товары", "closeBtn": "Закрыть", "orLabel": "Или:", "voicePart": "голос", "writtenPart": "письменный список", "photoPart": "фото", "needThis": "Мне это нужно", "trayQtyNote": "Muse предложит количество · Onur одобрит", "submitBtn": "Отправить", "sending": "Отправляется…", "sentTitle": "Отправлено ✓", "sentText": "Спасибо! Ваш список отправлен Onur на одобрение. Больше ничего делать не нужно.", "retryTitle": "Не удалось отправить", "retryText": "Проверьте подключение к интернету и попробуйте ещё раз.", "tryAgain": "Попробовать ещё раз"}, "tr": {"h1": "Neye ihtiyacınız var?", "heroP": "Konuşun, kendi dilinizde yazın, kâğıttaki listenizin fotoğrafını çekin veya aşağıdaki ürünleri işaretleyin. Sadece neye ihtiyacınız olduğunu söyleyin — miktar belirtmeyin. Sonra bir kez Gönder'e basın — listeniz onay için doğrudan Onur'a gider ve o onaylamadan hiçbir şey sipariş edilmez.", "step1": "Siz gönderin", "step2": "Onur onaylar", "step3": "Sipariş ve teslimat", "modesAria": "Listenize ekleme yolları", "modeTalk": "Konuş", "modeTalkSub": "Sesinizi kaydedin", "modeWrite": "Yaz", "modeWriteSub": "Her dil olabilir", "modePhoto": "Fotoğraf", "modePhotoSub": "Kâğıt listenin fotoğrafı", "voiceH": "Konuş — neye ihtiyacınız olduğunu söyleyin", "voiceHint": "Herhangi bir dilde konuşun. Sadece neye ihtiyacınız olduğunu söyleyin — miktar belirtmeyin. Örneğin: “Süt, yumurta ve muz lütfen.” Muse, Onur'un onaylaması için miktarları önerecek.", "recStart": "● Kayda başla", "recStop": "Durdur", "recGood": "Güzel — kontrol etmek için dinleyin:", "recAgain": "Tekrar kaydet", "recDelete": "Sil", "errNoRec": "Bu tarayıcıda kayıt kullanılamıyor. Lütfen listenizi yazın veya fotoğraf çekin.", "errMic": "Mikrofon engellendi. Lütfen tarayıcı ayarlarından mikrofona izin verin — ya da listenizi yazın / fotoğraf çekin.", "writeH": "Yaz — kendi dilinizde", "writeHint": "Neye ihtiyacınız olduğunu yazın — miktar belirtmeyin. Her dil olabilir — Muse okuyup çevirecek, sonra Onur'un onaylaması için miktarları önerecek.", "writePh": "Örnek: süt, yumurta, tavuk, pirinç, bulaşık deterjanı…", "photoH": "Fotoğraf — kâğıttaki listeniz", "photoHint": "Listenizi kâğıda yazın, sonra net bir fotoğraf çekin. Muse okuyacak.", "photoTake": "Fotoğraf çek", "photoPick": "Fotoğraf seç", "photoRemove": "Fotoğrafı kaldır", "photoAlt": "Kâğıt listenizin fotoğrafı", "catH": "Veya ürünlere dokunun", "catP": "Bu evin Carrefour'dan en çok sipariş ettiği 100 ürün, alışılmış markasıyla birlikte. İhtiyacınız olan her şey için <strong>“Buna ihtiyacım var”</strong> kutusunu işaretleyin — miktar seçmeyin. Muse, alışılmış siparişlere göre miktarları önerecek; Onur da bunları onaylayacak veya değiştirecek. Yukarıdan konuşabilir, yazabilir veya fotoğraf da çekebilirsiniz — tek bir yol kullanın ya da karıştırın, sonra Gönder'e basın.", "searchPh": "Ara — süt, yumurta, tavuk…", "searchAria": "Ürün ara", "noResult": "Ürün bulunamadı.<br>Sorun değil — yukarıdan konuşun, yazın veya fotoğraf gönderin; Muse, Onur'un kontrol etmesi için onu bulacak.", "nameLabel": "Adınız", "namePh": "İsteğe bağlı", "foot": "Miktarı siz seçmezsiniz. Gönder'e bastığınızda Muse listenizi onay için Onur'a gönderir ve alışılmış siparişlere göre miktarları önerir; Onur bunları onaylayabilir veya değiştirebilir. Bu listede olmayan her şey, en iyi Carrefour eşleşmesiyle Onur'a gider. Sipariş yalnızca Onur onayladıktan sonra verilir ve teslimata kadar takip edilir.", "trayNothing": "Henüz bir şey yok", "traySub": "Konuşun, yazın, fotoğraf gönderin veya ürünlere dokunun", "closeBtn": "Kapat", "orLabel": "Veya:", "voicePart": "ses kaydı", "writtenPart": "yazılı liste", "photoPart": "fotoğraf", "needThis": "Buna ihtiyacım var", "trayQtyNote": "Miktarları Muse önerecek · Onur onaylayacak", "submitBtn": "Gönder", "sending": "Gönderiliyor…", "sentTitle": "Gönderildi ✓", "sentText": "Teşekkürler! Listeniz onay için Onur'a gönderildi. Başka bir şey yapmanıza gerek yok.", "retryTitle": "Gönderilemedi", "retryText": "Lütfen internet bağlantınızı kontrol edip tekrar deneyin.", "tryAgain": "Tekrar dene"}};
+var CAT_I18N = {"All": ["Все", "Tümü"], "Most ordered": ["Чаще всего заказывают", "En çok sipariş edilenler"], "Fresh": ["Свежие продукты", "Taze ürünler"], "Meat & Fish": ["Мясо и рыба", "Et ve balık"], "Dairy & Eggs": ["Молочные продукты и яйца", "Süt ürünleri ve yumurta"], "Bakery": ["Хлеб и выпечка", "Fırın ürünleri"], "Drinks": ["Напитки", "İçecekler"], "Pantry": ["Бакалея", "Kiler"], "Snacks & Sweets": ["Снеки и сладости", "Atıştırmalık ve tatlılar"], "Frozen": ["Замороженные продукты", "Dondurulmuş ürünler"], "Home": ["Дом и уборка", "Ev ve temizlik"]};
+var UNIT_I18N = {"bottle": ["бутылка", "şişe"], "bag": ["пакет", "paket"], "loaf": ["буханка", "somun"], "pack": ["упаковка", "paket"], "jar": ["банка", "kavanoz"], "tub": ["контейнер", "kap"], "piece": ["штука", "adet"], "bunch": ["пучок", "demet"], "box": ["коробка", "kutu"], "bar": ["плитка", "tablet"], "carton": ["пакет", "kutu"], "punnet": ["лоток", "kap"], "can": ["банка", "kutu"]};
+var ITEM_I18N = [["Апельсиновый сок", "Portakal suyu"], ["Апельсины", "Portakallar"], ["Хлеб на закваске", "Ekşi mayalı ekmek"], ["Coca-Cola Zero", "Coca-Cola Zero"], ["Бананы", "Muzlar"], ["Газированная вода", "Gazlı su"], ["Холодный чай с персиком", "Şeftalili buzlu çay"], ["Nutella", "Nutella"], ["Йогурт", "Yoğurt"], ["Багет", "Baget ekmek"], ["Авокадо", "Avokado"], ["Питьевая вода", "İçme suyu"], ["Яйца", "Yumurta"], ["Сливочное масло", "Tereyağı"], ["Молоко", "Süt"], ["Куриная грудка", "Tavuk göğsü"], ["Целая курица", "Bütün tavuk"], ["Кубики буйволятины", "Manda eti küpleri"], ["Филе лосося", "Somon fileto"], ["Мороженое на палочке", "Çubuk dondurma"], ["Рис", "Pirinç"], ["Лимон", "Limon"], ["Лайм", "Misket limonu"], ["Помидор", "Domates"], ["Красный лук", "Kırmızı soğan"], ["Картофель", "Patates"], ["Салат-латук", "Marul"], ["Огурец", "Salatalık"], ["Кинза", "Kişniş"], ["Яблоки", "Elmalar"], ["Шоколад Oreo", "Oreo'lu çikolata"], ["Печенье Oreo", "Oreo bisküvi"], ["Тёртая моцарелла", "Rendelenmiş mozzarella"], ["Крекеры", "Krakerler"], ["Сливочный сыр", "Krem peynir"], ["Маринованные огурцы", "Salatalık turşusu"], ["Пищевая сода", "Karbonat"], ["Майонез", "Mayonez"], ["Томатная паста", "Domates salçası"], ["Грибы", "Mantarlar"], ["Говяжий рибай", "Dana antrikot"], ["Зелёный перец чили", "Yeşil acı biber"], ["Зелёный сладкий перец", "Yeşil dolmalık biber"], ["Капуста", "Lahana"], ["Кубики телятины", "Dana eti küpleri"], ["Свёкла", "Pancar"], ["Молочный шоколад", "Sütlü çikolata"], ["Макароны", "Makarna"], ["Печенье Nutella", "Nutella bisküvi"], ["Мороженое в рожке", "Külah dondurma"], ["Печенье Halley", "Halley bisküvi"], ["Шоколад с фундуком", "Fındıklı çikolata"], ["Халлуми", "Hellim peyniri"], ["Шоколад с фруктами и орехами", "Meyveli ve kuruyemişli çikolata"], ["Кости для бульона", "Çorbalık kemik"], ["Coca-Cola", "Coca-Cola"], ["Сливки для готовки", "Yemeklik krema"], ["Чёрный перец", "Karabiber"], ["Корица", "Tarçın"], ["Жёлтый лук", "Kuru soğan (sarı)"], ["Креветки", "Karidesler"], ["Морковь", "Havuçlar"], ["Хлеб самун", "Samoon ekmeği"], ["Листы для лазаньи", "Lazanya yaprakları"], ["Куриные наггетсы", "Tavuk nugget"], ["Индейка (грудка)", "Hindi göğsü"], ["Шоколад Flake", "Flake çikolata"], ["Ванильное мороженое", "Vanilyalı dondurma"], ["Вафли", "Gofretler"], ["Отбеливатель", "Çamaşır suyu"], ["Свежий тимьян", "Taze kekik"], ["Томатный соус", "Domates sosu"], ["Растворимый кофе", "Hazır kahve"], ["Средство для унитаза", "Tuvalet temizleyici"], ["Греческий йогурт", "Yunan yoğurdu"], ["Чеснок", "Sarımsak"], ["Кукурузное масло", "Mısır yağı"], ["Белый хлеб", "Beyaz ekmek"], ["Куриные ножки", "Tavuk but"], ["KitKat", "KitKat"], ["Рукола", "Roka"], ["Пармезан", "Parmesan"], ["Pepsi Zero", "Pepsi Zero"], ["Кофейные зёрна", "Kahve çekirdeği"], ["Шоколад Timeout", "Timeout çikolata"], ["Арахисовая паста", "Fıstık ezmesi"], ["Bounty", "Bounty"], ["Бараний фарш", "Kuzu kıyma"], ["Газированная вода с лаймом", "Misket limonlu gazlı su"], ["Куриные бёдра", "Tavuk kalça"], ["Кислый йогурт", "Ekşi yoğurt"], ["Свежее молоко", "Taze süt"], ["Салат баттерхед", "Yağlı marul"], ["Cornetto", "Cornetto"], ["Яйца, семейная упаковка", "Yumurta, aile paketi"], ["Мини Coca-Cola Zero", "Mini Coca-Cola Zero"], ["Моцарелла, большая упаковка", "Mozzarella, büyük paket"], ["Авокадо премиум", "Premium avokado"], ["Белый хлеб на закваске", "Beyaz ekşi mayalı ekmek"], ["Наггетсы темпура", "Tempura nugget"]];
+var LANG_NAMES = {en:"English", ru:"Russian (Русский)", tr:"Turkish (Türkçe)"};
+var LANG = "en";
+try{ var savedLang = localStorage.getItem("grocery-copilot-lang");
+  if(savedLang==="en"||savedLang==="ru"||savedLang==="tr") LANG = savedLang; }catch(e){}
+function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
+function tf(k, vars){ var out=t(k); for(var key in vars) out=out.split("{"+key+"}").join(vars[key]); return out; }
+function itemNameFor(it, lang){
+  if(lang==="en") return it.item;
+  var pair = ITEM_I18N[it.n-1];
+  return pair ? pair[lang==="ru"?0:1] : it.item;
+}
+function itemName(it){ return itemNameFor(it, LANG); }
+function catNameFor(c, lang){
+  if(lang==="en") return c;
+  var pair = CAT_I18N[c];
+  return pair ? pair[lang==="ru"?0:1] : c;
+}
+function catName(c){ return catNameFor(c, LANG); }
+function unitName(u){
+  if(LANG==="en") return u;
+  var pair = UNIT_I18N[u];
+  return pair ? pair[LANG==="ru"?0:1] : u;
+}
+function itemsLabel(n){
+  if(LANG==="ru"){
+    var mod10=n%10, mod100=n%100, word="товаров";
+    if(mod10===1 && mod100!==11) word="товар";
+    else if(mod10>=2 && mod10<=4 && (mod100<12 || mod100>14)) word="товара";
+    return n+" "+word;
+  }
+  if(LANG==="tr") return n+" ürün";
+  return n+(n===1?" item":" items");
+}
+function applyLang(lang){
+  LANG = (lang==="ru"||lang==="tr") ? lang : "en";
+  try{ localStorage.setItem("grocery-copilot-lang", LANG); }catch(e){}
+  document.documentElement.lang = LANG;
+  Array.prototype.forEach.call(document.querySelectorAll(".langbtn"), function(b){
+    var on = b.getAttribute("data-lang")===LANG;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on?"true":"false");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function(el){
+    el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-html]"), function(el){
+    el.innerHTML = t(el.getAttribute("data-i18n-html"));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-ph]"), function(el){
+    el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph")));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function(el){
+    el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-alt]"), function(el){
+    el.setAttribute("alt", t(el.getAttribute("data-i18n-alt")));
+  });
+  if(typeof recErrKey!=="undefined" && recErrKey) recErrorKey(recErrKey);
+  if(typeof renderChips==="function" && typeof chipsEl!=="undefined" && chipsEl) renderChips();
+  if(typeof renderGrid==="function") renderGrid();
+  if(typeof refreshTray==="function") refreshTray();
+  if(typeof refreshDots==="function") refreshDots();
+}
+Array.prototype.forEach.call(document.querySelectorAll(".langbtn"), function(b){
+  b.addEventListener("click", function(){ applyLang(b.getAttribute("data-lang")); });
+});
+
+/* ---------- modes ---------- */
+var modes = [["modeVoice","panelVoice"],["modeWrite","panelWrite"],["modePhoto","panelPhoto"]];
+modes.forEach(function(pair){
+  $(pair[0]).addEventListener("click",function(){
+    var wasOpen = $(pair[1]).classList.contains("open");
+    modes.forEach(function(p){$(p[1]).classList.remove("open");$(p[0]).classList.remove("on");});
+    if(!wasOpen){$(pair[1]).classList.add("open");$(pair[0]).classList.add("on");
+      $(pair[1]).scrollIntoView({behavior:"smooth",block:"nearest"});}
+  });
+});
+function refreshDots(){
+  $("modeVoice").classList.toggle("has", !!voiceFile);
+  $("modeWrite").classList.toggle("has", $("writeText").value.trim().length>0);
+  $("modePhoto").classList.toggle("has", !!photoFile);
+}
+
+/* ---------- voice ---------- */
+var recorder=null, chunks=[], recStream=null, recT0=0, recInt=null, voiceURL=null;
+var recErrKey=null;
+function recErrorKey(k){recErrKey=k;var e=$("recErr");e.textContent=k?t(k):"";e.style.display=k?"block":"none";}
+$("recStart").addEventListener("click",function(){
+  recErrorKey(null);
+  if(!navigator.mediaDevices || !window.MediaRecorder){
+    recErrorKey("errNoRec");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    recStream=stream; chunks=[];
+    var mime = ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"].filter(function(m){
+      return window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m);})[0] || "";
+    recorder = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream);
+    recorder.ondataavailable=function(e){if(e.data && e.data.size)chunks.push(e.data);};
+    recorder.onstop=function(){
+      clearInterval(recInt);
+      if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
+      var type = recorder.mimeType || "audio/webm";
+      var ext = type.indexOf("mp4")>-1 ? "m4a" : (type.indexOf("ogg")>-1 ? "ogg" : "webm");
+      var blob = new Blob(chunks,{type:type});
+      voiceFile = new File([blob],"grocery-voice."+ext,{type:type});
+      if(voiceURL)URL.revokeObjectURL(voiceURL);
+      voiceURL = URL.createObjectURL(blob);
+      $("recAudio").src = voiceURL;
+      $("recLive").style.display="none";
+      $("recDone").style.display="block";
+      refreshDots(); refreshTray();
+    };
+    recorder.start();
+    recT0=Date.now();
+    $("recIdle").style.display="none";$("recDone").style.display="none";$("recLive").style.display="block";
+    $("recTimer").textContent="0:00";
+    recInt=setInterval(function(){
+      var s=Math.floor((Date.now()-recT0)/1000);
+      $("recTimer").textContent=Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);
+      if(s>=300 && recorder && recorder.state==="recording")recorder.stop();
+    },250);
+  }).catch(function(){
+    recErrorKey("errMic");
+  });
+});
+$("recStop").addEventListener("click",function(){if(recorder&&recorder.state==="recording")recorder.stop();});
+function resetVoice(){
+  voiceFile=null;
+  if(voiceURL){URL.revokeObjectURL(voiceURL);voiceURL=null;}
+  $("recAudio").removeAttribute("src");
+  $("recDone").style.display="none";$("recLive").style.display="none";$("recIdle").style.display="block";
+  refreshDots();refreshTray();
+}
+$("recAgain").addEventListener("click",function(){resetVoice();$("recStart").click();});
+$("recDelete").addEventListener("click",resetVoice);
+
+/* ---------- write ---------- */
+$("writeText").addEventListener("input",function(){refreshDots();refreshTray();});
+$("helperName").addEventListener("input",refreshTray);
+
+/* ---------- photo ---------- */
+var photoURL=null;
+function setPhoto(file){
+  if(!file)return;
+  photoFile=file;
+  if(photoURL)URL.revokeObjectURL(photoURL);
+  photoURL=URL.createObjectURL(file);
+  var img=$("photoPrev");img.src=photoURL;img.style.display="block";
+  $("photoBtns").style.display="flex";
+  refreshDots();refreshTray();
+}
+$("photoTake").addEventListener("click",function(){$("photoCam").click();});
+$("photoPick").addEventListener("click",function(){$("photoGal").click();});
+$("photoCam").addEventListener("change",function(){setPhoto(this.files[0]);this.value="";});
+$("photoGal").addEventListener("change",function(){setPhoto(this.files[0]);this.value="";});
+function resetPhoto(){
+  photoFile=null;
+  if(photoURL){URL.revokeObjectURL(photoURL);photoURL=null;}
+  $("photoPrev").style.display="none";$("photoPrev").removeAttribute("src");$("photoBtns").style.display="none";
+  refreshDots();refreshTray();
+}
+$("photoRemove").addEventListener("click",resetPhoto);
+
+/* ---------- catalogue ---------- */
+var CATS=["All","Most ordered","Fresh","Meat & Fish","Dairy & Eggs","Bakery","Drinks","Pantry","Snacks & Sweets","Frozen","Home"];
+var chipsEl=$("chips");
+function renderChips(){
+  chipsEl.innerHTML="";
+  CATS.forEach(function(c){
+    var b=document.createElement("button");
+    b.type="button";b.className="chip"+(c===activeCat?" on":"");b.textContent=catName(c);
+    b.addEventListener("click",function(){
+      activeCat=c;
+      Array.prototype.forEach.call(chipsEl.children,function(x){x.classList.toggle("on",x===b);});
+      renderGrid();
+    });
+    chipsEl.appendChild(b);
+  });
+}
+renderChips();
+function norm(s){return String(s).toLocaleLowerCase("tr");}
+$("search").addEventListener("input",function(){searchQ=norm(this.value.trim());renderGrid();});
+
+function visible(it){
+  if(activeCat==="Most ordered" && it.n>29)return false;
+  if(activeCat!=="All" && activeCat!=="Most ordered" && it.cat!==activeCat)return false;
+  if(searchQ){
+    var hay=norm(it.item+" "+itemNameFor(it,"ru")+" "+itemNameFor(it,"tr")+" "+it.pref+" "+it.alt+" "+it.cat+" "+catNameFor(it.cat,"ru")+" "+catNameFor(it.cat,"tr"));
+    if(hay.indexOf(searchQ)===-1)return false;
+  }
+  return true;
+}
+function renderGrid(){
+  var grid=$("grid");grid.innerHTML="";
+  var shown=0;
+  ITEMS.forEach(function(it){
+    if(!visible(it))return;
+    shown++;
+    var on=!!picked[it.n];
+    var card=document.createElement("div");
+    card.className="item"+(on?" sel":"");
+    card.innerHTML=
+      '<div class="thumb"><img loading="lazy" alt="'+esc(it.pref)+'" src="'+esc(it.img)+'"></div>'+
+      "<h3>"+esc(itemName(it))+"</h3>"+
+      '<p class="pref">'+esc(it.pref)+"</p>"+
+      '<p class="alt"><span>'+esc(t("orLabel"))+'</span> '+esc(it.alt)+"</p>"+
+      '<div style="height:10px"></div>'+
+      '<button type="button" class="needbtn'+(on?" on":"")+'" aria-pressed="'+(on?"true":"false")+
+        '" aria-label="'+esc(itemName(it)+" — "+t("needThis"))+'">'+
+        '<span class="box" aria-hidden="true">✓</span><span>'+esc(t("needThis"))+"</span></button>";
+    var img=card.querySelector("img");
+    img.addEventListener("error",function(){
+      var ph=document.createElement("span");ph.className="ph";ph.textContent=itemName(it).charAt(0);
+      img.parentNode.replaceChild(ph,img);
+    });
+    card.querySelector(".needbtn").addEventListener("click",function(){
+      var nowOn=!picked[it.n];
+      if(nowOn)picked[it.n]=true;else delete picked[it.n];
+      card.classList.toggle("sel",nowOn);
+      this.classList.toggle("on",nowOn);
+      this.setAttribute("aria-pressed",nowOn?"true":"false");
+      refreshTray();
+    });
+    grid.appendChild(card);
+  });
+  $("noResult").style.display=shown?"none":"block";
+}
+/* ---------- tray / summary ---------- */
+function selected(){return ITEMS.filter(function(it){return !!picked[it.n];});}
+function hasAnything(){
+  return selected().length>0 || !!voiceFile || !!photoFile || $("writeText").value.trim().length>0;
+}
+function refreshTray(){
+  var sel=selected(), parts=[];
+  if(sel.length)parts.push(itemsLabel(sel.length));
+  if(voiceFile)parts.push(t("voicePart"));
+  if($("writeText").value.trim())parts.push(t("writtenPart"));
+  if(photoFile)parts.push(t("photoPart"));
+  $("trayTitle").textContent=parts.length?parts.join(" + "):t("trayNothing");
+  $("traySub").textContent=sel.length?t("trayQtyNote"):t("traySub");
+  var btn=$("submitBtn");
+  btn.disabled=sending||!hasAnything();
+  btn.textContent=sending?t("sending"):t("submitBtn");
+  btn.setAttribute("aria-busy",sending?"true":"false");
+}
+
+/* ---------- direct submit (one button, no other options) ---------- */
+function newId(){
+  if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+  return "sub-"+Date.now()+"-"+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2);
+}
+function blobToBase64(blob){
+  return blob.arrayBuffer().then(function(buf){
+    var bytes=new Uint8Array(buf), bin="", STEP=32768;
+    for(var i=0;i<bytes.length;i+=STEP){
+      bin+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+STEP,bytes.length)));
+    }
+    return btoa(bin);
+  });
+}
+function compressPhoto(file){
+  function fallback(){return Promise.resolve({type:"photo",blob:file,name:file.name||"grocery-photo.jpg",mime:file.type||"image/jpeg"});}
+  var url=URL.createObjectURL(file);
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+        var w=Math.max(1,Math.round(img.naturalWidth*scale));
+        var h=Math.max(1,Math.round(img.naturalHeight*scale));
+        var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+        canvas.getContext("2d").drawImage(img,0,0,w,h);
+        canvas.toBlob(function(blob){
+          URL.revokeObjectURL(url);
+          if(blob)resolve({type:"photo",blob:blob,name:"grocery-photo.jpg",mime:"image/jpeg"});
+          else fallback().then(resolve);
+        },"image/jpeg",0.6);
+      }catch(e){URL.revokeObjectURL(url);fallback().then(resolve);}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);fallback().then(resolve);};
+    img.src=url;
+  });
+}
+function postPart(fields){
+  var body=new URLSearchParams();
+  Object.keys(fields).forEach(function(k){body.append(k,fields[k]);});
+  return fetch(SUBMIT_URL,{method:"POST",mode:"no-cors",body:body});
+}
+/* One media stream per submission; metadata only in part 1, one 30k chunk per POST. */
+function sendSubmission(meta,media){
+  var id=newId();
+  var prep=media?blobToBase64(media.blob):Promise.resolve("");
+  return prep.then(function(b64){
+    /* Part 1 also carries the metadata, so shrink its chunk to stay under the ~32k POST cap. */
+    var metaProbe=new URLSearchParams();
+    metaProbe.append("entry.1993343995",meta.lang);
+    metaProbe.append("entry.556072906",meta.selected);
+    metaProbe.append("entry.534072943",meta.written);
+    var firstSize=Math.max(4000,Math.min(30000,29500-metaProbe.toString().length));
+    var chunks=[];
+    if(b64.length)chunks.push(b64.slice(0,firstSize));
+    for(var i=firstSize;i<b64.length;i+=30000)chunks.push(b64.slice(i,i+30000));
+    var partCount=Math.max(1,chunks.length);
+    var chain=Promise.resolve();
+    for(var idx=0;idx<partCount;idx++){
+      (function(idx){
+        chain=chain.then(function(){
+          var f={};
+          f["entry.1326226703"]=id;
+          f["entry.1328840341"]=String(idx+1);
+          f["entry.206480661"]=String(partCount);
+          if(idx===0){
+            f["entry.1993343995"]=meta.lang;
+            f["entry.556072906"]=meta.selected;
+            f["entry.534072943"]=meta.written;
+            f["entry.305239354"]=media?media.type:"none";
+            f["entry.111127021"]=media?media.name:"";
+            f["entry.42961728"]=media?media.mime:"";
+            f["entry.1318608960"]=String(chunks.length);
+          }
+          if(chunks.length)f["entry.1676993821"]=chunks[idx];
+          return postPart(f);
+        });
+      })(idx);
+    }
+    return chain.then(function(){return id;});
+  });
+}
+function showOverlay(which){
+  $("sheetDone").classList.toggle("show",which==="done");
+  $("sheetError").classList.toggle("show",which==="error");
+  $("overlay").classList.add("open");
+}
+function clearAfterSent(){
+  picked={};
+  $("writeText").value="";
+  if(voiceFile)resetVoice();
+  if(photoFile)resetPhoto();
+  renderGrid();refreshDots();refreshTray();
+}
+function submitList(){
+  if(sending||!hasAnything())return;
+  sending=true;
+  document.body.classList.add("sending");
+  $("overlay").classList.remove("open");
+  refreshTray();
+  var name=$("helperName").value.trim();
+  var typed=$("writeText").value.trim();
+  var written=(name?"Helper name: "+name+(typed?"\n\n":""):"")+typed;
+  var meta={
+    lang:LANG,
+    selected:selected().map(function(it){return "- "+it.item+" — "+it.pref+" — "+it.url;}).join("\n"),
+    written:written
+  };
+  var mediaJobs=[];
+  if(voiceFile)mediaJobs.push(Promise.resolve({type:"voice",blob:voiceFile,name:voiceFile.name,mime:voiceFile.type||"audio/webm"}));
+  if(photoFile)mediaJobs.push(compressPhoto(photoFile));
+  Promise.all(mediaJobs).then(function(medias){
+    if(!medias.length)return sendSubmission(meta,null);
+    /* Voice + photo: first carries the full list; second is linked to it. */
+    return sendSubmission(meta,medias[0]).then(function(firstId){
+      if(medias.length<2)return null;
+      var extra={lang:LANG,selected:"",
+        written:"Additional "+medias[1].type+" for submission "+firstId+(name?"\nHelper name: "+name:"")};
+      return sendSubmission(extra,medias[1]);
+    });
+  }).then(function(){
+    sending=false;
+    document.body.classList.remove("sending");
+    clearAfterSent();
+    showOverlay("done");
+  }).catch(function(){
+    sending=false;
+    document.body.classList.remove("sending");
+    refreshTray();
+    showOverlay("error");
+  });
+}
+$("submitBtn").addEventListener("click",submitList);
+$("retryBtn").addEventListener("click",submitList);
+$("doneClose").addEventListener("click",function(){$("overlay").classList.remove("open");});
+$("errorClose").addEventListener("click",function(){$("overlay").classList.remove("open");});
+$("overlay").addEventListener("click",function(e){if(e.target===this&&!sending)this.classList.remove("open");});
+
+applyLang(LANG);
+</script>
+</body>
+</html>
